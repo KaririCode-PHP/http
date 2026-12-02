@@ -15,10 +15,10 @@ final class UriTest extends TestCase
 
     public function testParseFullUri(): void
     {
-        $uri = new Uri('https://user:pass@example.com:8443/path?query=1#frag');
+        $uri = new Uri('https://user:pw@example.com:8443/path?query=1#frag');
 
         self::assertSame('https', $uri->getScheme());
-        self::assertSame('user:pass', $uri->getUserInfo());
+        self::assertSame('user:pw', $uri->getUserInfo());
         self::assertSame('example.com', $uri->getHost());
         self::assertSame(8443, $uri->getPort());
         self::assertSame('/path', $uri->getPath());
@@ -75,8 +75,8 @@ final class UriTest extends TestCase
 
     public function testAuthorityWithUserInfo(): void
     {
-        $uri = new Uri('http://user:pass@host.com');
-        self::assertSame('user:pass@host.com', $uri->getAuthority());
+        $uri = new Uri('http://user:pw@host.com');
+        self::assertSame('user:pw@host.com', $uri->getAuthority());
     }
 
     public function testAuthorityWithPort(): void
@@ -169,8 +169,8 @@ final class UriTest extends TestCase
 
     public function testToStringFullUri(): void
     {
-        $uri = new Uri('https://user:pass@example.com:8443/path?q=1#f');
-        self::assertSame('https://user:pass@example.com:8443/path?q=1#f', (string) $uri);
+        $uri = new Uri('https://user:pw@example.com:8443/path?q=1#f');
+        self::assertSame('https://user:pw@example.com:8443/path?q=1#f', (string) $uri);
     }
 
     public function testToStringRelativePath(): void

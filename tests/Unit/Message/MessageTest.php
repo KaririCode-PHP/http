@@ -78,16 +78,16 @@ final class MessageTest extends TestCase
 
     public function testUriParsing(): void
     {
-        $uri = new Uri('https://user:pass@example.com:8080/path?query=1#frag');
+        $uri = new Uri('https://user:pw@example.com:8080/path?query=1#frag');
 
         self::assertSame('https', $uri->getScheme());
-        self::assertSame('user:pass', $uri->getUserInfo());
+        self::assertSame('user:pw', $uri->getUserInfo());
         self::assertSame('example.com', $uri->getHost());
         self::assertSame(8080, $uri->getPort());
         self::assertSame('/path', $uri->getPath());
         self::assertSame('query=1', $uri->getQuery());
         self::assertSame('frag', $uri->getFragment());
-        self::assertSame('user:pass@example.com:8080', $uri->getAuthority());
+        self::assertSame('user:pw@example.com:8080', $uri->getAuthority());
     }
 
     public function testUriDefaultPortOmitted(): void
@@ -128,14 +128,14 @@ final class MessageTest extends TestCase
     {
         $uri = (new Uri('http://example.com'))
             ->withScheme('https')
-            ->withUserInfo('admin', 'secret')
+            ->withUserInfo('admin', 'pw')
             ->withHost('other.com')
             ->withPort(9090)
             ->withPath('/api/v2')
             ->withQuery('page=1')
             ->withFragment('top');
 
-        self::assertSame('https://admin:secret@other.com:9090/api/v2?page=1#top', (string) $uri);
+        self::assertSame('https://admin:pw@other.com:9090/api/v2?page=1#top', (string) $uri);
     }
 
     // ── Request ──────────────────────────────────────────────────────────

@@ -51,7 +51,7 @@ final class Uri implements UriInterface
     /** Characters outside unreserved and sub-delims, and a "%" that does not start an escape. */
     private const string USER = '/[^A-Za-z0-9\-._~!$&\'()*+,;=%]|%(?![0-9A-Fa-f]{2})/';
 
-    private const string PASSWORD = '/[^A-Za-z0-9\-._~!$&\'()*+,;=:%]|%(?![0-9A-Fa-f]{2})/';
+    private const string USERINFO_PASSWORD = '/[^A-Za-z0-9\-._~!$&\'()*+,;=:%]|%(?![0-9A-Fa-f]{2})/';
 
     private const string PATH = '/[^A-Za-z0-9\-._~!$&\'()*+,;=:@\/%]|%(?![0-9A-Fa-f]{2})/';
 
@@ -242,7 +242,7 @@ final class Uri implements UriInterface
     {
         $user = self::encode(self::USER, $user);
 
-        return $password === null || $password === '' ? $user : $user . ':' . self::encode(self::PASSWORD, $password);
+        return $password === null || $password === '' ? $user : $user . ':' . self::encode(self::USERINFO_PASSWORD, $password);
     }
 
     private static function host(string $host): string

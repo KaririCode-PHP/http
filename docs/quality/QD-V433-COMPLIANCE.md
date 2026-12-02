@@ -9,6 +9,12 @@ psr/http-message 2.0, psr/http-server-handler 1.0.2,
 psr/http-server-middleware 1.0.2. The suites also pass with
 `composer update --prefer-lowest`.
 
+Toolchain amended 2026-12-02: the complexity check, the secret scan and
+the SBOM run from KaririCode Devkit 1.3.1 (`kcode complexity`,
+`kcode secret:scan` with its self-test, `kcode sbom`), and CI pins kcode
+1.3.1 by version and SHA-256. The copies in `tools/` are gone; the tool
+versions pinned in `devkit.php` do not change.
+
 ## 1. Gates (§29.1)
 
 | Gate | Command | Result |
