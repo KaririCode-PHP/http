@@ -44,10 +44,22 @@ Out of scope, by design:
 - TLS itself: the web server, proxy or PHP stream verifies the chain; this
   package reads the result.
 
-## ASVS 5.0, level 1
+## ASVS 5.0 requirement map
 
-The relevant requirements are HTTP request and response integrity (no header
-injection), output encoding of headers, CORS configuration, and
-authentication by client certificates without trusting client-supplied
-headers; the threat model above maps them. The package stores no
-credentials and keeps no sessions.
+The target is level 1 (`extra.kariricode.asvs`). ASVS verifies
+applications, so each row names what the package does toward a requirement
+and what stays with the application; rows at level 2 are controls the
+package has anyway. The package stores no credentials and keeps no
+sessions. Requirement texts:
+[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0).
+
+| Requirement | Level | What the package does | Left to the application | Evidence |
+|---|---|---|---|---|
+| V1.2.1 encoding for HTTP header fields | 1 | header names, methods, request targets, values and reason phrases are checked when they enter a message; CR, LF and other bytes outside the RFC 9110 grammar are refused (1700–1706) | — | `MessageValidationTest`, `UriValidationTest` |
+| V3.2.1 content in the right context | 1 | — | set a `Content-Type` that matches every body; `CallableHandler` sends a returned string as given | `CallableHandlerTest` |
+| V3.4.2 CORS origin allowlist | 1 | `CorsConfiguration` takes serialised origins only (1761), refuses credentials with `*` (1760) and sends `Vary: Origin` with listed origins | list the origins | `CorsConfigurationTest`, `CorsMiddlewareTest` |
+| V3.7.2 no open redirect | 2 | the trailing-slash redirect sends a path with its leading slashes collapsed, never a host | validate any redirect target of its own against an allowlist | `TrailingSlashMiddlewareTest` |
+| V4.1.3 intermediary headers | 2 | client-certificate headers count only from `TlsConfiguration::$trustedProxies` and are removed for everyone else; the scheme never comes from `X-Forwarded-Proto` | decide which proxies to trust for addresses (`X-Forwarded-For`, `Forwarded`) | `ClientCertificateMiddlewareTest`, `ServerRequestFromServerTest` |
+| V5.3.2 trusted file paths | 1 | `UploadedFile::moveTo()` refuses an empty target or one with NUL (1709) and, outside the CLI, lets `move_uploaded_file()` confirm PHP received the file | build target paths itself, never from the client's file name | `UploadedFileTest`, `UploadedFileMovesTest` |
+| V12.1.3 trusted mTLS certificates | 2 | a client certificate counts only when verification reads `SUCCESS`; pinned fingerprints compare with `hash_equals()`; validity is checked against an injected clock; RFC 4514 escapes keep a forged separator inside its value | configure TLS and the trusted CAs in the server or proxy | `ClientCertificateTest`, `DistinguishedNameTest`, `TlsConfigurationTest` |
+| V16.5.1 generic error messages | 2 | exception messages are fixed text; identifiers the application chose are quoted (E-047) | answer clients without exception messages | `ExceptionCatalogueTest` |
