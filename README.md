@@ -1,12 +1,50 @@
 # KaririCode HTTP
 
-PSR-7 messages, PSR-17 factories and PSR-15 dispatch for PHP 8.4, with CORS
-and client-certificate middleware, a SAPI emitter and the bridge to
-[kariricode/router](https://github.com/KaririCode-PHP/router). Every message
-validates what it holds, so a header value, method or reason phrase cannot
-split the response on the wire.
-
 [![CI](https://github.com/KaririCode-PHP/http/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/http/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/http)](https://packagist.org/packages/kariricode/http)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
+
+PSR-7 messages, PSR-17 factories and PSR-15 dispatch, with CORS, mTLS and a handler backed by kariricode/router.
+
+Every message validates what it holds, so a header value, method or reason
+phrase cannot split the response on the wire. A SAPI emitter writes the
+response, and the bridge to
+[kariricode/router](https://github.com/KaririCode-PHP/router) runs each route's
+middleware and handler.
+
+## Contents
+
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [CORS](#cors)
+- [Client certificates (mTLS)](#client-certificates-mtls)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Requirements
+
+- PHP ^8.4
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2
+- [kariricode/router](https://github.com/KaririCode-PHP/router) ^4.2
+- [psr/clock](https://packagist.org/packages/psr/clock) ^1.0
+- [psr/http-factory](https://packagist.org/packages/psr/http-factory) ^1.1
+- [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
+- [psr/http-server-handler](https://packagist.org/packages/psr/http-server-handler)
+  ^1.0
+- [psr/http-server-middleware](https://packagist.org/packages/psr/http-server-middleware)
+  ^1.0
+- `ext-openssl`, suggested: certificate fingerprints are then computed from the
+  PEM instead of taken from a header
 
 ## Installation
 
@@ -14,10 +52,9 @@ split the response on the wire.
 composer require kariricode/http
 ```
 
-Requires PHP 8.4. ext-openssl is suggested: with it, certificate fingerprints
-are computed from the PEM instead of taken from a header.
+## Usage
 
-## Messages
+### Messages
 
 ```php
 use KaririCode\Http\Message\Response;
@@ -45,7 +82,7 @@ header that is not `host[:port]` does not reach the URI, the scheme comes from
 the server (`HTTPS`), never from `X-Forwarded-Proto`, and malformed header
 fields are skipped instead of failing the request.
 
-## Dispatch and routing
+### Dispatch and routing
 
 ```php
 use KaririCode\Http\Emitter\SapiEmitter;
@@ -129,6 +166,19 @@ from block 1700–1799 (prefix `HTTP`):
 
 Messages name the rule that failed and never repeat a value the client sent.
 
+## Conformance
+
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 1 |
+| Error codes | HTTP 1700–1799 |
+
+The ASVS 5.0 requirements, one by one, with the tests behind them:
+[SECURITY.md](SECURITY.md#asvs-50-requirement-map). The quality gates and their
+latest results: [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
 ## Development
 
 ```bash
@@ -153,6 +203,22 @@ composer security   # composer audit (runtime and toolchain), secret scan
 | [Quality report](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gates and deviations |
 | [Security policy](SECURITY.md) | reporting, threat model |
 
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/http/issues); pull requests
+must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE) © Kariri PHP Framework
