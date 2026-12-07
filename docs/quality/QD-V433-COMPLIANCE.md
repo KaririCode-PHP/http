@@ -1,4 +1,4 @@
-# QD-V433: kariricode/http 4.0.0 — compliance with Spec V4.3.3
+# QD-V433: kariricode/http 4.0.0 and 4.1.0 — compliance with Spec V4.3.3
 
 **Status:** Measured · **Date:** 2026-11-27 · PHP 8.4.28, PHPUnit 11.5.56, PHPStan 2.3.7, Psalm 6.19.1, PHP-CS-Fixer 3.95.27, Infection 0.35.5 (all pinned in `devkit.php`, ADR-004)
 
@@ -81,3 +81,24 @@ The 14 escaped mutants are equivalent or unreachable:
    `X-Forwarded-*`) is left to the application or a future middleware
    (ADR-005).
 3. CORS origin patterns are not supported; origins are listed (ADR-006).
+
+## 5. 4.1.0 (2026-12-07)
+
+`RouterRequestHandler` follows kariricode/router 4.2 (Q21, ADR-002
+amendment): the URI's host and scheme as a `MatchContext`, redirect results
+as 301 or 308, fallback results as 404. Runtime: kariricode/router 4.2.0,
+the rest as above. CI run
+[47796168231](https://github.com/KaririCode-PHP/http/actions/runs/47796168231)
+passed the gates on PHP 8.4 and the suites on PHP 8.5 with the lowest
+dependencies, at `750ae5a`.
+
+| Gate | Result |
+|---|---|
+| Style, static analysis, types | 0 files to fix; PHPStan max and Psalm level 1: 0 errors |
+| Complexity | 272 methods within budget, the same 5 accepted breaches |
+| Unit | 580 tests, all pass |
+| Conformance | 20 tests, all pass |
+| Coverage | lines 99.77% (883 of 885), methods 99.26% |
+| Mutation | MSI 98.89% (1260 mutants: 1213 killed, 22 errors, 11 time-outs, 14 escaped: the 14 listed above); `RouterRequestHandler` 100% |
+| Security | secret scan clean; `composer validate --strict` passes |
+

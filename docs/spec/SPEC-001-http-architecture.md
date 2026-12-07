@@ -1,7 +1,7 @@
 # SPEC-001 — kariricode/http Architecture
 
-**Version:** 4.0.0 · **Spec:** KaririCode V4.3.3 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
-**Date:** 2026-11-27 (first written 2026-03-03)
+**Version:** 4.1.0 · **Spec:** KaririCode V4.3.3 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Date:** 2026-12-07 (4.0.0 of 2026-11-27; first written 2026-03-03)
 
 ## 1. Scope
 

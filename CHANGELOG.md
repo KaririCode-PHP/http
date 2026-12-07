@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [4.1.0] — 2026-12-07
+
 ### Changed
 
 - `RouterRequestHandler` follows kariricode/router 4.2, now required
