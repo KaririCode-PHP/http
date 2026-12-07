@@ -6,6 +6,25 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `RouterRequestHandler` follows kariricode/router 4.2, now required
+  (`^4.2`): the request URI's host and scheme reach `match()` as a
+  `MatchContext`, so routes bound with `host:` or `scheme:` match. Through
+  this handler they never matched before, because the router fails closed
+  without a context (router ADR-005).
+
+### Added
+
+- A redirect result of the router's `TrailingSlashPolicy::Redirect` answers
+  301 for GET and HEAD and 308 for other methods, which keeps the method and
+  the body, with the query string kept and no middleware or handler run
+  (RFC 9110 §15.4.2 and §15.4.9). The router builds the target from the
+  request path with its leading slashes collapsed, and the URI keeps a
+  backslash percent-encoded, so the Location never names another host.
+- A fallback result (`RouteRegistry::fallback()`) runs the fallback route
+  with its middleware and answers 404.
+
 ## [4.0.0] — 2026-11-27
 
 First published release, under the package name kariricode/http (the

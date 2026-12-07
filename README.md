@@ -69,6 +69,11 @@ $app = (new MiddlewareDispatcher($router))
 ```
 
 - Route parameters and `_route` become request attributes.
+- The URI's host and scheme go to the router as a `MatchContext`, so routes
+  bound with `host:` or `scheme:` (kariricode/router 4.2) match.
+- With the router's `TrailingSlashPolicy::Redirect`, a near miss answers 301
+  (GET, HEAD) or 308 to the other spelling, query kept; a route set with
+  `fallback()` answers what no route matches, with status 404.
 - A route middleware name that does not resolve to a PSR-15 middleware throws
   (`HTTP_1766`) instead of being skipped, so `auth` cannot silently drop out.
 - A handler may return a response, `null` (204), a string (HTML), an array or

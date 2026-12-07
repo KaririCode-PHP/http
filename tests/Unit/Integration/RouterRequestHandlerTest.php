@@ -15,6 +15,7 @@ use KaririCode\Router\Contract\Router;
 use KaririCode\Router\Core\MatchResult;
 use KaririCode\Router\Core\RouteEntry;
 use KaririCode\Router\Core\RouteRegistry;
+use KaririCode\Router\Enum\TrailingSlashPolicy;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -88,6 +89,62 @@ final class RouterRequestHandlerTest extends TestCase
         self::assertSame(405, $response->getStatusCode());
         self::assertSame('GET, HEAD, POST', $response->getHeaderLine('Allow'));
         self::assertSame(['error' => 'Method Not Allowed', 'status' => 405], json_decode((string) $response->getBody(), true));
+    }
+
+    #[Test]
+    public function routesBoundToAHostAndSchemeMatchTheRequestUri(): void
+    {
+        $routes = (new RouteRegistry())->route(['GET'], '/dashboard', 'record', host: '{tenant}.app.com', scheme: 'https');
+        $handler = $this->handler($routes);
+
+        self::assertSame(200, $handler->handle(new ServerRequest('GET', 'https://Acme.App.com:8443/dashboard'))->getStatusCode());
+        self::assertSame('acme', $this->seen[0]->getAttribute('tenant'));
+        self::assertSame(404, $handler->handle(new ServerRequest('GET', 'http://acme.app.com/dashboard'))->getStatusCode(), 'another scheme');
+        self::assertSame(404, $handler->handle(new ServerRequest('GET', 'https://other.example/dashboard'))->getStatusCode(), 'another host');
+        self::assertSame(404, $handler->handle(new ServerRequest('GET', '/dashboard'))->getStatusCode(), 'no host at all');
+        self::assertCount(1, $this->seen);
+    }
+
+    #[Test]
+    public function aRedirectResultAnswers301Or308WithTheQueryAndRunsNoHandler(): void
+    {
+        $routes = (new RouteRegistry(trailingSlash: TrailingSlashPolicy::Redirect))->get('/users', 'record')->post('/orders/', 'record');
+        $handler = $this->handler($routes)->pipe(self::tagging('global'));
+
+        $get = $handler->handle(new ServerRequest('GET', '/users/?page=2&sort=name'));
+        $head = $handler->handle(new ServerRequest('head', '/users/'));
+        $post = $handler->handle(new ServerRequest('POST', '/orders'));
+
+        self::assertSame([301, '/users?page=2&sort=name'], [$get->getStatusCode(), $get->getHeaderLine('Location')]);
+        self::assertSame([301, '/users'], [$head->getStatusCode(), $head->getHeaderLine('Location')]);
+        self::assertSame([308, '/orders/'], [$post->getStatusCode(), $post->getHeaderLine('Location')]);
+        self::assertSame('', (string) $get->getBody());
+        self::assertFalse($get->hasHeader('X-Trail'), 'middleware does not run for a redirect');
+        self::assertSame([], $this->seen);
+    }
+
+    #[Test]
+    public function aRedirectNeverNamesAnotherHost(): void
+    {
+        $routes = (new RouteRegistry(trailingSlash: TrailingSlashPolicy::Redirect))->get('/{slug}', 'record');
+        $handler = $this->handler($routes);
+
+        self::assertSame('/evil.example', $handler->handle(new ServerRequest('GET', 'https://example.com//evil.example/'))->getHeaderLine('Location'));
+        self::assertSame('/%5Cevil.example', $handler->handle(new ServerRequest('GET', 'https://example.com/\\evil.example/'))->getHeaderLine('Location'));
+    }
+
+    #[Test]
+    public function aFallbackRouteRunsWithItsMiddlewareAndAnswers404(): void
+    {
+        $routes = (new RouteRegistry())->get('/users', 'record')->fallback('record', ['route-a']);
+        $handler = $this->handler($routes, ['route-a' => self::tagging('route-a')]);
+
+        $response = $handler->handle(new ServerRequest('GET', '/missing'));
+
+        self::assertSame([404, 'Not Found'], [$response->getStatusCode(), $response->getReasonPhrase()]);
+        self::assertSame(['route-a'], $response->getHeader('X-Trail'));
+        self::assertCount(1, $this->seen);
+        self::assertSame(200, $handler->handle(new ServerRequest('GET', '/users'))->getStatusCode(), 'a match is not a fallback');
     }
 
     // ── Middleware ───────────────────────────────────────────────────────

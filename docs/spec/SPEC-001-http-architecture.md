@@ -13,7 +13,7 @@ message validates what it holds, so no value can split the wire format
 SAPI (or a runtime that builds PSR-7 requests) does.
 
 Dependencies: `kariricode/exception` ^2.0.2 (family bases, code table),
-`kariricode/router` ^4.1 (imported only by `src/Integration`), and the PSR
+`kariricode/router` ^4.2 (imported only by `src/Integration`), and the PSR
 interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 `psr/http-server-handler` ^1.0, `psr/http-server-middleware` ^1.0,
 `psr/clock` ^1.0. ext-openssl is suggested for certificate fingerprints.
@@ -160,7 +160,10 @@ terminate TLS themselves.
 
 `HttpNormalizer` maps a PSR-7 server request to the router's
 `NormalizedRequest` (upper-cased method, path or `/`). `RouterRequestHandler`
-matches, answers 404 and 405 (with Allow) as JSON, adds route parameters and
+matches with the URI's host and scheme as the router's `MatchContext`,
+answers 404 and 405 (with Allow) as JSON, answers a redirect result with 301
+(GET, HEAD) or 308 and the query string, without running middleware or the
+handler, runs a fallback result and answers 404, adds route parameters and
 `_route` as attributes, resolves every route middleware name through its
 resolver, throwing 1766 for one that is not a PSR-15 middleware, and runs
 global middleware, route middleware and the handler through

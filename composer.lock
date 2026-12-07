@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6f0019ed8bce40f472146e1ad3271f29",
+    "content-hash": "a2d7c89ee4e78d681f0c0a9e35b1d9b0",
     "packages": [
         {
             "name": "kariricode/contract",
@@ -135,16 +135,16 @@
         },
         {
             "name": "kariricode/router",
-            "version": "v4.1.0",
+            "version": "v4.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KaririCode-PHP/router.git",
-                "reference": "d2c8370eb03e99b78aa1ffab0b4eba37770c062b"
+                "reference": "dbfd2a4c6fd48dd01596d1e63326693393e41862"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KaririCode-PHP/router/zipball/d2c8370eb03e99b78aa1ffab0b4eba37770c062b",
-                "reference": "d2c8370eb03e99b78aa1ffab0b4eba37770c062b",
+                "url": "https://api.github.com/repos/KaririCode-PHP/router/zipball/dbfd2a4c6fd48dd01596d1e63326693393e41862",
+                "reference": "dbfd2a4c6fd48dd01596d1e63326693393e41862",
                 "shasum": ""
             },
             "require": {
@@ -203,7 +203,7 @@
                 "issues": "https://github.com/KaririCode-PHP/router/issues",
                 "source": "https://github.com/KaririCode-PHP/router"
             },
-            "time": "2026-11-27T12:44:09+00:00"
+            "time": "2026-12-07T05:10:56+00:00"
         },
         {
             "name": "psr/clock",

@@ -36,6 +36,19 @@ trace. It also described a PSR-11 dependency the code did not have.
   HEAD get a 301 to the trimmed path, other methods continue with the path
   rewritten. The Location is a path, never a URI, so it names no host.
 
+## Amendment — kariricode/router 4.2 (2026-12-07)
+
+- The handler passes `new MatchContext($uri->getHost(), $uri->getScheme())`
+  to `match()`. Router 4.2 matches a route bound to a host or a scheme only
+  when the context meets it, so without the context such routes never
+  matched here (router ADR-005).
+- A result with `redirectTo` answers 301 for GET and HEAD and 308 for the
+  rest, with the query string, and runs neither middleware nor handler
+  (router ADR-006). The target is a path: the router collapses leading
+  slashes, and `Uri` keeps a backslash percent-encoded.
+- A result with `isFallback` runs the fallback route like any other and
+  answers 404.
+
 ## Consequences
 
 - The router stays free of PSR-7; only `src/Integration` imports it, and the

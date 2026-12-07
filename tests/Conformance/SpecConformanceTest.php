@@ -395,7 +395,7 @@ final class SpecConformanceTest extends TestCase
             [
                 'php' => '^8.4',
                 'kariricode/exception' => '^2.0.2',
-                'kariricode/router' => '^4.1',
+                'kariricode/router' => '^4.2',
                 'psr/clock' => '^1.0',
                 'psr/http-factory' => '^1.1',
                 'psr/http-message' => '^2.0',
@@ -403,7 +403,7 @@ final class SpecConformanceTest extends TestCase
                 'psr/http-server-middleware' => '^1.0',
             ],
             $composer['require'],
-            'Spec V4.3.3 §31: coupling through the integrator packages and PSR interfaces; 2.0.2 is the first exception release with the HTTP block',
+            'Spec V4.3.3 §31: coupling through the integrator packages and PSR interfaces; 2.0.2 is the first exception release with the HTTP block, router 4.2 the first with MatchContext',
         );
         self::assertArrayNotHasKey('require-dev', $composer, 'the toolchain comes from devkit.php (ADR-004)');
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'], '§29.3 G4');
