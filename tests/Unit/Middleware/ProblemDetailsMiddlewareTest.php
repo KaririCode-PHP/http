@@ -63,7 +63,7 @@ final class ProblemDetailsMiddlewareTest extends TestCase
     #[Test]
     public function theResponseQuotesTheCorrelationIdOfTheRequest(): void
     {
-        $middleware = new ProblemDetailsMiddleware(correlate: static fn(ServerRequestInterface $request): ?string => $request->getHeaderLine('X-Request-Id'));
+        $middleware = new ProblemDetailsMiddleware(correlate: static fn(ServerRequestInterface $request): string => $request->getHeaderLine('X-Request-Id'));
         $request = (new ServerRequest('GET', '/invoices'))->withHeader('X-Request-Id', 'req-42');
 
         $response = $middleware->process($request, self::throwing(new \LogicException('boom')));
