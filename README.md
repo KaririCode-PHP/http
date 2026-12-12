@@ -20,6 +20,7 @@ middleware and handler.
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Problem details](#problem-details)
 - [CORS](#cors)
 - [Client certificates (mTLS)](#client-certificates-mtls)
 - [Limits](#limits)
@@ -122,6 +123,66 @@ $app = (new MiddlewareDispatcher($router))
 - `TrailingSlashMiddleware` redirects `GET /users/` to `/users` with a
   host-free Location.
 
+## Problem details
+
+`ProblemDetailsMiddleware` is the error boundary of the pipeline: any
+Throwable from the layers inside is classified by kariricode/exception
+(`Failure::of()`) and answered as RFC 9457, with the status
+[Specification ADR-001](https://github.com/KaririCode-PHP/specification/blob/main/adr/ADR-001-protocol-agnostic-error-model.md)
+sets for its category. The same exception gets the same meaning here as on
+gRPC, GraphQL or the console ([ADR-008](docs/adr/ADR-008-problem-details.md)).
+
+```php
+use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Http\Middleware\ProblemDetailsMiddleware;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+
+final class InvoiceNotFound extends \OutOfBoundsException implements NotFound {}
+
+$handler = new class () implements RequestHandlerInterface {
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        throw new InvoiceNotFound('[IV_7210] No invoice has that number.');
+    }
+};
+
+$response = (new ProblemDetailsMiddleware())->process(new ServerRequest('GET', '/invoices/7'), $handler);
+
+assert($response->getStatusCode() === 404);
+assert($response->getHeaderLine('Content-Type') === 'application/problem+json');
+assert(json_decode((string) $response->getBody(), true) === [
+    'type' => 'about:blank',
+    'title' => 'Not Found',
+    'status' => 404,
+    'detail' => 'No invoice has that number.',
+    'code' => 'IV_7210',
+]);
+```
+
+| Category | Status |
+|---|---|
+| Validation | 422, with `errors[]` (`detail`, `pointer`, `code`) for a `Failure::invalid()` |
+| Protocol | 400 |
+| NotFound | 404 |
+| Unauthenticated | 401, with the configured `WWW-Authenticate` challenge |
+| PermissionDenied | 403 |
+| Conflict | 409 |
+| ResourceExhausted | 429, with `Retry-After` when the delay is known |
+| DeadlineExceeded | 504 |
+| Runtime | 503 with `Retry-After` when the delay is known, 500 otherwise |
+| Configuration, ContainerFailure, any other Throwable | 500 |
+
+- A fault of the server shows a generic text, never its message or its
+  code; the `report` closure receives it first, so the application logs it.
+  `correlate` gives the ID the response quotes as `correlationId`.
+- `Problem\ProblemDetails::encode()` answers a `Failure` that did not come
+  from an exception, such as `Failure::invalid($validationResult)`.
+- `new ProblemDetails(debug: true)` adds the cause's class and message; keep
+  it off in production builds (Spec §23.6).
+
 ## CORS
 
 ```php
@@ -159,7 +220,7 @@ proxy; from anyone else those headers are removed. Verification must read
 
 ## Limits
 
-- The exceptions carry no HTTP status: which status a failure maps to is the application's decision ([ADR-003](docs/adr/ADR-003-exception-families-and-code-block.md)).
+- The exceptions carry no HTTP status: a failure's status comes from its category, as Specification ADR-001 sets and `ProblemDetails` encodes ([ADR-003](docs/adr/ADR-003-exception-families-and-code-block.md), [ADR-008](docs/adr/ADR-008-problem-details.md)).
 - Messages are immutable but the body stream is shared between copies, as PSR-7 intends: reading one copy's body moves the others' position ([ADR-001](docs/adr/ADR-001-psr-messages.md)).
 - There is no HTTP server or client here: the package gives PSR-7, PSR-15 and PSR-17 building blocks to the runtime that serves them.
 - A middleware name that does not resolve fails the request; it is never skipped, since it may be a security control ([ADR-002](docs/adr/ADR-002-router-integration.md)).
@@ -220,6 +281,7 @@ composer security   # composer audit (runtime and toolchain), secret scan
 | [ADR-005](docs/adr/ADR-005-message-validation.md) | message validation |
 | [ADR-006](docs/adr/ADR-006-cors-policy.md) | CORS policy |
 | [ADR-007](docs/adr/ADR-007-client-certificate-trust.md) | client-certificate trust |
+| [ADR-008](docs/adr/ADR-008-problem-details.md) | problem details, the HTTP encoding of a failure |
 | [Quality report](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gates and deviations |
 | [Security policy](SECURITY.md) | reporting, threat model |
 
