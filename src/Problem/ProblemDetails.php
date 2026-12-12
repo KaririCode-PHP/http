@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Http\Problem;
+
+use KaririCode\Contract\Result\ValidationError;
+use KaririCode\Exception\Category;
+use KaririCode\Exception\Failure;
+use KaririCode\Http\Enum\StatusCode;
+use KaririCode\Http\Message\Response;
+use KaririCode\Http\Message\Stream;
+use Psr\Http\Message\ResponseInterface;
+
+/**
+ * Encodes a kariricode/exception Failure as an RFC 9457 response: the
+ * status Specification ADR-001 sets for its category, `type: about:blank`
+ * with the status phrase as title, the failure's text as detail, and the
+ * extension members `code`, `errors` (one entry per field error, with a
+ * JSON Pointer) and `correlationId`. 429 and 503 carry Retry-After when the
+ * failure knows its delay; 401 carries the configured WWW-Authenticate
+ * challenge, which RFC 9110 requires.
+ *
+ * ARFA 1.3: P4 (the HTTP encoding of a protocol-neutral failure, §7.2 and
+ * step 13). Spec V4.3.3: final, immutable.
+ *
+ * Preconditions: the challenge is a valid WWW-Authenticate value; debug is
+ * false in production builds (Spec §23.6), since it adds the cause's class
+ * and message to the body.
+ *
+ * Thread-safety: immutable; safe to share.
+ *
+ * Side effects: none; each call builds a new response.
+ *
+ * Example:
+ *
+ *     $problems = new ProblemDetails(challenge: 'Bearer realm="api"');
+ *     $response = $problems->encode(Failure::invalid($validationResult), $traceId);
+ *     // 422, application/problem+json, errors[].pointer = "#/address/zip"
+ *
+ * References: RFC 9457 §3, §3.2 and §4.2.1; RFC 9110 §10.2.3, §11.6.1 and
+ * §15; RFC 6901 (JSON Pointer); KaririCode Specification ADR-001; ADR-008.
+ *
+ * @see https://www.rfc-editor.org/rfc/rfc9457#section-3
+ *
+ * @api
+ */
+final readonly class ProblemDetails
+{
+    private const int JSON_FLAGS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
+
+    public function __construct(
+        private string $challenge = 'Bearer',
+        private bool $debug = false,
+    ) {}
+
+    public function encode(Failure $failure, ?string $correlationId = null): ResponseInterface
+    {
+        $status = self::statusOf($failure);
+        $headers = ['Content-Type' => 'application/problem+json'];
+
+        if ($status === StatusCode::Unauthorized) {
+            $headers['WWW-Authenticate'] = $this->challenge;
+        }
+
+        if ($failure->retryAfterSeconds !== null && ($status === StatusCode::TooManyRequests || $status === StatusCode::ServiceUnavailable)) {
+            $headers['Retry-After'] = (string) $failure->retryAfterSeconds;
+        }
+
+        return new Response(
+            $status->code(),
+            headers: $headers,
+            body: Stream::fromString(json_encode($this->problem($failure, $status, $correlationId), self::JSON_FLAGS)),
+        );
+    }
+
+    /** @return array<string, mixed> */
+    private function problem(Failure $failure, StatusCode $status, ?string $correlationId): array
+    {
+        $problem = [
+            'type' => 'about:blank',
+            'title' => $status->reasonPhrase(),
+            'status' => $status->code(),
+            'detail' => $failure->message,
+        ];
+
+        if ($failure->code !== null) {
+            $problem['code'] = $failure->code;
+        }
+
+        if ($failure->violations !== []) {
+            $problem['errors'] = array_map(self::violation(...), $failure->violations);
+        }
+
+        if ($correlationId !== null) {
+            $problem['correlationId'] = $correlationId;
+        }
+
+        if ($this->debug && $failure->cause !== null) {
+            $problem['debug'] = ['exception' => $failure->cause::class, 'message' => $failure->cause->getMessage()];
+        }
+
+        return $problem;
+    }
+
+    /** @return array{detail: string, pointer: string, code: string} */
+    private static function violation(ValidationError $error): array
+    {
+        return ['detail' => $error->message, 'pointer' => self::pointer($error->field), 'code' => $error->code];
+    }
+
+    /** A dotted field path as a JSON Pointer fragment (RFC 6901): `address.zip` is `#/address/zip`. */
+    private static function pointer(string $field): string
+    {
+        $segments = array_map(
+            static fn(string $segment): string => rawurlencode(str_replace(['~', '/'], ['~0', '~1'], $segment)),
+            explode('.', $field),
+        );
+
+        return '#/' . implode('/', $segments);
+    }
+
+    /** The status Specification ADR-001 sets for each category. */
+    private static function statusOf(Failure $failure): StatusCode
+    {
+        return match ($failure->category) {
+            Category::Validation => StatusCode::UnprocessableContent,
+            Category::Protocol => StatusCode::BadRequest,
+            Category::NotFound => StatusCode::NotFound,
+            Category::Unauthenticated => StatusCode::Unauthorized,
+            Category::PermissionDenied => StatusCode::Forbidden,
+            Category::Conflict => StatusCode::Conflict,
+            Category::ResourceExhausted => StatusCode::TooManyRequests,
+            Category::DeadlineExceeded => StatusCode::GatewayTimeout,
+            Category::Runtime => $failure->retryAfterSeconds === null ? StatusCode::InternalServerError : StatusCode::ServiceUnavailable,
+            Category::Configuration, Category::ContainerFailure, Category::Internal => StatusCode::InternalServerError,
+        };
+    }
+}

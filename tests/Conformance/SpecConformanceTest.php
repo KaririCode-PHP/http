@@ -333,7 +333,7 @@ final class SpecConformanceTest extends TestCase
     public function adrsFollowTheCanonicalSections(): void
     {
         $adrs = glob(self::ROOT . '/docs/adr/ADR-[0-9][0-9][0-9]-*.md') ?: [];
-        self::assertCount(7, $adrs);
+        self::assertCount(8, $adrs);
 
         foreach ($adrs as $adr) {
             preg_match_all('/^## (.+)$/m', (string) file_get_contents($adr), $sections);
@@ -394,7 +394,7 @@ final class SpecConformanceTest extends TestCase
         self::assertSame(
             [
                 'php' => '^8.4',
-                'kariricode/exception' => '^2.0.2',
+                'kariricode/exception' => '^2.1',
                 'kariricode/router' => '^4.2',
                 'psr/clock' => '^1.0',
                 'psr/http-factory' => '^1.1',
@@ -403,7 +403,7 @@ final class SpecConformanceTest extends TestCase
                 'psr/http-server-middleware' => '^1.0',
             ],
             $composer['require'],
-            'Spec V4.3.3 §31: coupling through the integrator packages and PSR interfaces; 2.0.2 is the first exception release with the HTTP block, router 4.2 the first with MatchContext',
+            'Spec V4.3.3 §31: coupling through the integrator packages and PSR interfaces; 2.1 is the first exception release with Failure (ADR-008), router 4.2 the first with MatchContext',
         );
         self::assertArrayNotHasKey('require-dev', $composer, 'the toolchain comes from devkit.php (ADR-004)');
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'], '§29.3 G4');

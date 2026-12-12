@@ -6,6 +6,23 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `Middleware\ProblemDetailsMiddleware`, the error boundary of a PSR-15
+  pipeline: any Throwable from the layers inside is classified by
+  kariricode/exception's `Failure::of()` and answered as RFC 9457; faults of
+  the server go to a report closure and never show their message or code
+  (ADR-008, KaririCode Specification ADR-001).
+- `Problem\ProblemDetails`, which encodes a `Failure` with the status of
+  its category, `code`, `errors` with JSON Pointers, `correlationId`,
+  `Retry-After` for 429 and 503 and a configured `WWW-Authenticate` for
+  401.
+
+### Changed
+
+- Requires kariricode/exception `^2.1` (and through it kariricode/contract
+  `^2.14`).
+
 ## [4.1.0] — 2026-12-07
 
 ### Changed

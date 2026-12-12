@@ -39,6 +39,8 @@ interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 | `Middleware\CorsConfiguration` | final readonly | CORS policy, validated (ADR-006) |
 | `Middleware\ClientCertificateMiddleware` | final, PSR-15 | client-certificate policy (§9) |
 | `Middleware\TrailingSlashMiddleware` | final, PSR-15 | path normalisation before routing |
+| `Middleware\ProblemDetailsMiddleware` | final readonly, PSR-15 | the error boundary: any Throwable as RFC 9457 (§13, ADR-008) |
+| `Problem\ProblemDetails` | final readonly | a kariricode/exception `Failure` as an RFC 9457 response (§13) |
 | `Security\TlsConfiguration` | final readonly | TLS settings, client policy, trusted proxies |
 | `Security\ClientCertificate` | final readonly | what the TLS layer verified |
 | `Security\DistinguishedName` | final, static | RFC 4514 and one-line DN reader |
@@ -186,3 +188,30 @@ connected; a body it cannot read is sent as its string form.
 | P2 reactive flow | middleware queue, emitter streaming the body |
 | P4 protocol agnosticism | `HttpNormalizer` keeps the router free of PSR-7 |
 | P5 observability | codes in every exception (1700–1799) |
+
+## 13. Problem details
+
+`ProblemDetailsMiddleware` catches every Throwable from the layers inside
+and answers it through `ProblemDetails`, which encodes the `Failure` that
+kariricode/exception builds (ADR-008, KaririCode Specification ADR-001).
+
+| Category | Status | Extra header |
+|---|---|---|
+| Validation | 422 | — |
+| Protocol | 400 | — |
+| NotFound | 404 | — |
+| Unauthenticated | 401 | `WWW-Authenticate`, the configured challenge |
+| PermissionDenied | 403 | — |
+| Conflict | 409 | — |
+| ResourceExhausted | 429 | `Retry-After` when the delay is known |
+| DeadlineExceeded | 504 | — |
+| Runtime | 503 when the delay is known, else 500 | `Retry-After` with 503 |
+| Configuration, ContainerFailure, Internal | 500 | — |
+
+The body is `application/problem+json`: `type` `about:blank`, `title` the
+status phrase, `status`, `detail` the failure's text, and the extension
+members `code`, `errors` (`detail`, `pointer`, `code` per field error) and
+`correlationId` when present; `debug` (class and message of the cause) only
+when the encoder is built with `debug: true`. Faults of the server are
+reported through the middleware's closure and never show their message or
+code.
