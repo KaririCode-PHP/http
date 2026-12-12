@@ -58,7 +58,7 @@ component code, field errors, delay and cause.
 - An exception answers here what it answers on every other protocol; the
   same `NotFound` that was a 500 through the runtime is a 404.
 - The package requires kariricode/exception `^2.1`, and through it
-  kariricode/contract `^2.14`.
+  kariricode/contract `^2.14.1`.
 - The three components that write their own bodies can answer through
   `ProblemDetails`, or throw and let the middleware answer; each decides in
   its own minor.
