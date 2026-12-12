@@ -22,6 +22,7 @@ middleware and handler.
 - [Usage](#usage)
 - [CORS](#cors)
 - [Client certificates (mTLS)](#client-certificates-mtls)
+- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -155,6 +156,13 @@ The certificate is believed only from the web server's `SSL_CLIENT_*`
 variables, or from `X-SSL-Client-*` headers when `REMOTE_ADDR` is a trusted
 proxy; from anyone else those headers are removed. Verification must read
 `SUCCESS`, and with pinning a certificate without a fingerprint is refused.
+
+## Limits
+
+- The exceptions carry no HTTP status: which status a failure maps to is the application's decision ([ADR-003](docs/adr/ADR-003-exception-families-and-code-block.md)).
+- Messages are immutable but the body stream is shared between copies, as PSR-7 intends: reading one copy's body moves the others' position ([ADR-001](docs/adr/ADR-001-psr-messages.md)).
+- There is no HTTP server or client here: the package gives PSR-7, PSR-15 and PSR-17 building blocks to the runtime that serves them.
+- A middleware name that does not resolve fails the request; it is never skipped, since it may be a security control ([ADR-002](docs/adr/ADR-002-router-integration.md)).
 
 ## Errors
 
