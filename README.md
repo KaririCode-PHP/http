@@ -72,6 +72,7 @@ $response = (new Response(201))
 Values are checked when they enter a message:
 
 ```php
+// illustrative — shows the exception an invalid header value throws
 $response->withHeader('Location', "/x\r\nSet-Cookie: admin=1");
 // InvalidMessageException [HTTP_1701]: Header "Location" needs a string value
 // without CR, LF or other control characters.
@@ -85,6 +86,7 @@ fields are skipped instead of failing the request.
 ### Dispatch and routing
 
 ```php
+// illustrative — needs kariricode/router, your container and your ShowUser handler
 use KaririCode\Http\Emitter\SapiEmitter;
 use KaririCode\Http\Handler\MiddlewareDispatcher;
 use KaririCode\Http\Integration\RouterRequestHandler;
@@ -121,6 +123,8 @@ $app = (new MiddlewareDispatcher($router))
 ## CORS
 
 ```php
+use KaririCode\Http\Middleware\CorsConfiguration;
+
 CorsConfiguration::permissive();                         // public API: "*", no credentials
 CorsConfiguration::singleOrigin('https://app.example.com'); // one origin, with credentials
 new CorsConfiguration(allowedOrigins: ['https://a.example', 'https://b.example'], allowCredentials: true);
@@ -133,6 +137,7 @@ credentialed responses. Listed policies add `Vary: Origin` to every response.
 ## Client certificates (mTLS)
 
 ```php
+// illustrative — needs the application's middleware pipeline and certificates on disk
 use KaririCode\Http\Middleware\ClientCertificateMiddleware;
 use KaririCode\Http\Security\TlsConfiguration;
 
