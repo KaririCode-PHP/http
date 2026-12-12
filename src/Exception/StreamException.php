@@ -30,6 +30,8 @@ use KaririCode\Exception\RuntimeException;
  * References: PSR-7 StreamInterface; KaririCode Spec V4.3.3 §8.4; ADR-003.
  *
  * @see https://www.php-fig.org/psr/psr-7/#34-psrhttpmessagestreaminterface
+ *
+ * @api
  */
 final class StreamException extends RuntimeException
 {

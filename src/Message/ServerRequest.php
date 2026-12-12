@@ -42,6 +42,8 @@ use Psr\Http\Message\UriInterface;
  * §3.2.2 and RFC 9110 §7.2 (Host); RFC 3986 §3.2.2; ADR-005.
  *
  * @see https://www.php-fig.org/psr/psr-7/#321-psrhttpmessageserverrequestinterface
+ *
+ * @api
  */
 final class ServerRequest implements ServerRequestInterface
 {

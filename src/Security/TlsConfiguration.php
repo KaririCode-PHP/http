@@ -37,6 +37,8 @@ use KaririCode\Http\Exception\InvalidConfigurationException;
  * strings); ADR-007.
  *
  * @see https://www.php.net/manual/en/context.ssl.php
+ *
+ * @api
  */
 final readonly class TlsConfiguration
 {

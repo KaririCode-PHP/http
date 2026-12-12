@@ -33,6 +33,8 @@ use KaririCode\Exception\CarriesErrorCode;
  * ADR-005.
  *
  * @see https://www.rfc-editor.org/rfc/rfc3986#section-3.2.2
+ *
+ * @api
  */
 final class InvalidUriException extends \InvalidArgumentException implements Validation
 {

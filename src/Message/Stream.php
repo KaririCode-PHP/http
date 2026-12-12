@@ -35,6 +35,8 @@ use Psr\Http\Message\StreamInterface;
  * References: PSR-7 StreamInterface; PHP manual, fopen() modes; ADR-001.
  *
  * @see https://www.php.net/manual/en/function.fopen.php
+ *
+ * @api
  */
 final class Stream implements StreamInterface
 {

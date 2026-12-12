@@ -52,6 +52,8 @@ use Psr\Http\Message\UriInterface;
  * References: PSR-17 HTTP Factories; ADR-001.
  *
  * @see https://www.php-fig.org/psr/psr-17/
+ *
+ * @api
  */
 final class HttpFactory implements
     RequestFactoryInterface,

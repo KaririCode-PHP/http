@@ -31,6 +31,8 @@ use KaririCode\Exception\ConfigurationException;
  * KaririCode Spec V4.3.3 §8.4; ADR-003, ADR-006.
  *
  * @see https://fetch.spec.whatwg.org/#cors-protocol-and-credentials
+ *
+ * @api
  */
 final class InvalidConfigurationException extends ConfigurationException
 {

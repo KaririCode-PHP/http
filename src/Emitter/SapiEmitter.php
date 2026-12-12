@@ -33,6 +33,8 @@ use Psr\Http\Message\ResponseInterface;
  * References: RFC 9112 §4 (status line); PHP manual, header(); ADR-001.
  *
  * @see https://www.php.net/manual/en/function.header.php
+ *
+ * @api
  */
 final class SapiEmitter
 {

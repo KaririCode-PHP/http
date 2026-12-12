@@ -36,6 +36,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * ADR-002.
  *
  * @see https://www.php-fig.org/psr/psr-7/
+ *
+ * @api
  */
 final class HttpNormalizer implements RequestNormalizer
 {

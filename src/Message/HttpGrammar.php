@@ -30,6 +30,8 @@ namespace KaririCode\Http\Message;
  * target), §4 (reason phrase); ADR-005.
  *
  * @see https://www.rfc-editor.org/rfc/rfc9110#section-5.6.2
+ *
+ * @api
  */
 final class HttpGrammar
 {

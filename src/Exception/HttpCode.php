@@ -40,6 +40,8 @@ use KaririCode\Exception\ErrorCode;
  * and CODE-BLOCKS.md; ADR-003.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
+ *
+ * @api
  */
 enum HttpCode: int implements ErrorCode
 {

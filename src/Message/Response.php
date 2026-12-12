@@ -37,6 +37,8 @@ use Psr\Http\Message\StreamInterface;
  * PSR-7 ResponseInterface; ADR-005.
  *
  * @see https://www.php-fig.org/psr/psr-7/#33-psrhttpmessageresponseinterface
+ *
+ * @api
  */
 final class Response implements ResponseInterface
 {

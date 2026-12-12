@@ -57,6 +57,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * (308), §15.5.5 (404) and §15.5.6 (405, Allow); ADR-002.
  *
  * @see https://www.rfc-editor.org/rfc/rfc9110#section-15.5.6
+ *
+ * @api
  */
 final class RouterRequestHandler implements RequestHandlerInterface
 {
