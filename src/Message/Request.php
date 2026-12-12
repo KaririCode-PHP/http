@@ -33,6 +33,8 @@ use Psr\Http\Message\UriInterface;
  * References: PSR-7 RequestInterface; RFC 9110; ADR-001, ADR-005.
  *
  * @see https://www.php-fig.org/psr/psr-7/#32-psrhttpmessagerequestinterface
+ *
+ * @api
  */
 final class Request implements RequestInterface
 {

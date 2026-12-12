@@ -41,6 +41,8 @@ use KaririCode\Exception\CarriesErrorCode;
  * PSR-7; KaririCode Spec V4.3.3 §8.4; ADR-003, ADR-005.
  *
  * @see https://www.rfc-editor.org/rfc/rfc9110#section-5.5
+ *
+ * @api
  */
 final class InvalidMessageException extends \InvalidArgumentException implements Validation
 {

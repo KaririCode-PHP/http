@@ -38,6 +38,8 @@ use Psr\Http\Message\UriInterface;
  * (case normalisation); PSR-7 UriInterface; ADR-005.
  *
  * @see https://www.rfc-editor.org/rfc/rfc3986#section-3
+ *
+ * @api
  */
 final class Uri implements UriInterface
 {

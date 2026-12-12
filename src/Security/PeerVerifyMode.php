@@ -28,6 +28,8 @@ namespace KaririCode\Http\Security;
  * (CertificateRequest); ADR-007.
  *
  * @see https://www.php.net/manual/en/context.ssl.php
+ *
+ * @api
  */
 enum PeerVerifyMode
 {

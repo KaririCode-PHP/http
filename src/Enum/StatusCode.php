@@ -31,6 +31,8 @@ namespace KaririCode\Http\Enum;
  * Registry.
  *
  * @see https://www.iana.org/assignments/http-status-codes/
+ *
+ * @api
  */
 enum StatusCode: int
 {

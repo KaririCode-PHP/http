@@ -30,6 +30,8 @@ use KaririCode\Exception\RuntimeException;
  * messages; KaririCode Spec V4.3.3 §8.4; ADR-003.
  *
  * @see https://www.php.net/manual/en/features.file-upload.errors.php
+ *
+ * @api
  */
 final class UploadedFileException extends RuntimeException
 {

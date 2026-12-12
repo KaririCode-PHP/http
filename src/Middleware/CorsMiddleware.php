@@ -40,6 +40,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * RFC 9110 §12.5.5 (Vary); ADR-006.
  *
  * @see https://fetch.spec.whatwg.org/#cors-preflight-fetch
+ *
+ * @api
  */
 final class CorsMiddleware implements MiddlewareInterface
 {

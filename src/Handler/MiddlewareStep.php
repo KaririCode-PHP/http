@@ -32,6 +32,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * References: PSR-15 RequestHandlerInterface; ADR-002.
  *
  * @see https://www.php-fig.org/psr/psr-15/#21-psrhttpserverrequesthandlerinterface
+ *
+ * @api
  */
 final readonly class MiddlewareStep implements RequestHandlerInterface
 {

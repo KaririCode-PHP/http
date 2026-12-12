@@ -30,6 +30,8 @@ namespace KaririCode\Http\Security;
  * X509_NAME_oneline(); ADR-007.
  *
  * @see https://www.rfc-editor.org/rfc/rfc4514#section-3
+ *
+ * @api
  */
 final class DistinguishedName
 {

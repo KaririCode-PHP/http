@@ -34,6 +34,8 @@ use Psr\Http\Message\StreamInterface;
  * References: RFC 9110 §5.1–§5.5; PSR-7 MessageInterface; ADR-005.
  *
  * @see https://www.php-fig.org/psr/psr-7/#31-psrhttpmessagemessageinterface
+ *
+ * @api
  */
 trait MessageState
 {

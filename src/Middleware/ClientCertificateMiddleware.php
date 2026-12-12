@@ -52,6 +52,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * OWASP Transport Layer Security Cheat Sheet; ADR-007.
  *
  * @see https://httpd.apache.org/docs/current/mod/mod_ssl.html#envvars
+ *
+ * @api
  */
 final class ClientCertificateMiddleware implements MiddlewareInterface
 {

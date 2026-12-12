@@ -34,6 +34,8 @@ use Psr\Http\Message\UriInterface;
  * (request target); PSR-7 RequestInterface; ADR-005.
  *
  * @see https://www.php-fig.org/psr/psr-7/#32-psrhttpmessagerequestinterface
+ *
+ * @api
  */
 trait RequestLine
 {

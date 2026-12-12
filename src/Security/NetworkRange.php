@@ -27,6 +27,8 @@ namespace KaririCode\Http\Security;
  * References: RFC 4632 (CIDR); RFC 4291 §2.3 (IPv6 prefixes); ADR-007.
  *
  * @see https://www.rfc-editor.org/rfc/rfc4632
+ *
+ * @api
  */
 final readonly class NetworkRange
 {

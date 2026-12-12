@@ -44,6 +44,8 @@ use Psr\Http\Message\UploadedFileInterface;
  * move_uploaded_file(); OWASP File Upload Cheat Sheet; ADR-005.
  *
  * @see https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
+ *
+ * @api
  */
 final class UploadedFile implements UploadedFileInterface
 {

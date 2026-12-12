@@ -29,6 +29,8 @@ use Psr\Clock\ClockInterface;
  * References: PSR-20 Clock; KaririCode Spec V4.3.3 §19.2.
  *
  * @see https://www.php-fig.org/psr/psr-20/
+ *
+ * @api
  */
 final readonly class SystemClock implements ClockInterface
 {

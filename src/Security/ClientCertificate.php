@@ -38,6 +38,8 @@ use KaririCode\Http\Message\Silently;
  * environment variables; nginx ngx_http_ssl_module variables; ADR-007.
  *
  * @see https://www.rfc-editor.org/rfc/rfc4514
+ *
+ * @api
  */
 final readonly class ClientCertificate
 {

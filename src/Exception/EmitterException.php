@@ -29,6 +29,8 @@ use KaririCode\Exception\RuntimeException;
  * ADR-003.
  *
  * @see https://www.php.net/manual/en/function.headers-sent.php
+ *
+ * @api
  */
 final class EmitterException extends RuntimeException
 {

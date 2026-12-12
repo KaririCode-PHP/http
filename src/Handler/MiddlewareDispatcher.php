@@ -36,6 +36,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * References: PSR-15 HTTP Server Request Handlers; ADR-002.
  *
  * @see https://www.php-fig.org/psr/psr-15/
+ *
+ * @api
  */
 final class MiddlewareDispatcher implements RequestHandlerInterface
 {

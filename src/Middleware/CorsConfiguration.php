@@ -36,6 +36,8 @@ use KaririCode\Http\Exception\InvalidConfigurationException;
  * ADR-006.
  *
  * @see https://fetch.spec.whatwg.org/#http-cors-protocol
+ *
+ * @api
  */
 final readonly class CorsConfiguration
 {

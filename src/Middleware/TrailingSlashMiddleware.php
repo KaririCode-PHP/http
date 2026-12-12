@@ -38,6 +38,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Redirects and Forwards Cheat Sheet; ADR-002.
  *
  * @see https://www.rfc-editor.org/rfc/rfc9110#section-15.4.2
+ *
+ * @api
  */
 final class TrailingSlashMiddleware implements MiddlewareInterface
 {

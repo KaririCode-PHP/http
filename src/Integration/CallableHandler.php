@@ -36,6 +36,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * OWASP XSS Prevention Cheat Sheet; ADR-002.
  *
  * @see https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+ *
+ * @api
  */
 final readonly class CallableHandler implements RequestHandlerInterface
 {
