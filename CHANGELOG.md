@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [4.2.0] — 2026-12-12
+
 ### Added
 
 - `Middleware\ProblemDetailsMiddleware`, the error boundary of a PSR-15
