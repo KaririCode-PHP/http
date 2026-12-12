@@ -107,7 +107,7 @@ final class ProblemDetailsTest extends TestCase
     #[Test]
     public function everyFieldErrorBecomesAnEntryWithAJsonPointer(): void
     {
-        $failure = Failure::invalid(self::result([
+        $failure = Failure::invalid(self::validationResult([
             self::error('email', 'required', 'The email is required.'),
             self::error('address.zip', 'format', 'The ZIP code has 8 digits.'),
             self::error('a/b.c~d', 'odd', 'Slashes and tildes are escaped.'),
@@ -161,7 +161,7 @@ final class ProblemDetailsTest extends TestCase
         $debug = new ProblemDetails(debug: true);
 
         self::assertSame(['exception' => \LogicException::class, 'message' => 'SELECT * FROM ledger'], self::problem($debug->encode(Failure::of(new \LogicException('SELECT * FROM ledger'))))['debug']);
-        self::assertArrayNotHasKey('debug', self::problem($debug->encode(Failure::invalid(self::result([self::error('email', 'required', 'Required.')])))));
+        self::assertArrayNotHasKey('debug', self::problem($debug->encode(Failure::invalid(self::validationResult([self::error('email', 'required', 'Required.')])))));
         self::assertArrayNotHasKey('debug', self::problem((new ProblemDetails())->encode(Failure::of(new \LogicException('SELECT * FROM ledger')))));
     }
 
@@ -216,7 +216,7 @@ final class ProblemDetailsTest extends TestCase
     /**
      * @param list<ValidationError> $errors
      */
-    private static function result(array $errors): ValidationResult
+    private static function validationResult(array $errors): ValidationResult
     {
         return new readonly class ($errors) implements ValidationResult {
             public bool $isValid;
