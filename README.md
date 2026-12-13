@@ -247,14 +247,13 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | V4.3.3 |
+| KaririCode Specification | 4.6.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 | Error codes | HTTP 1700–1799 |
 
 The ASVS 5.0 requirements, one by one, with the tests behind them:
-[SECURITY.md](SECURITY.md#asvs-50-requirement-map). The quality gates and their
-latest results: [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+[SECURITY.md](SECURITY.md#asvs-50-requirement-map).
 
 ## Compatibility
 
@@ -264,7 +263,7 @@ The 35 public types tagged `@api` are covered: within 4.x, a release does not re
 
 ```bash
 composer install
-kcode init          # KaririCode Devkit 1.3.1: installs the pinned toolchain into .kcode/
+kcode init          # KaririCode Devkit 1.8.0: installs the pinned toolchain into .kcode/
 composer check      # style, PHPStan (max), Psalm (1), complexity, tests, mutation
 composer security   # composer audit (runtime and toolchain), secret scan
 ```
@@ -282,6 +281,7 @@ composer security   # composer audit (runtime and toolchain), secret scan
 | [ADR-006](docs/adr/ADR-006-cors-policy.md) | CORS policy |
 | [ADR-007](docs/adr/ADR-007-client-certificate-trust.md) | client-certificate trust |
 | [ADR-008](docs/adr/ADR-008-problem-details.md) | problem details, the HTTP encoding of a failure |
+| [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md) | the gates of Specification 4.6.0, measured |
 | [Quality report](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gates and deviations |
 | [Security policy](SECURITY.md) | reporting, threat model |
 
