@@ -171,7 +171,10 @@ trait MessageState
             return;
         }
 
-        $this->dropHeader($name);
+        if ($given !== null) {
+            unset($this->headers[$given]);
+        }
+
         $this->headerNames[$key] = $name;
         $this->headers[$name] = $values;
     }
@@ -206,11 +209,16 @@ trait MessageState
      */
     private static function acceptableValues(mixed $value): ?array
     {
-        $items = is_array($value) ? $value : [$value];
+        if (!is_array($value)) {
+            $single = self::fieldValue($value);
+
+            return $single === null ? null : [$single];
+        }
+
         $values = [];
 
-        foreach (array_keys($items) as $key) {
-            $text = self::fieldValue($items[$key]);
+        foreach (array_keys($value) as $key) {
+            $text = self::fieldValue($value[$key]);
 
             if ($text === null) {
                 return null;
