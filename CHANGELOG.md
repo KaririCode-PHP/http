@@ -38,6 +38,8 @@ names and their code, and only their namespaces change.
   kariricode/router interface: the handler calls `Router::match()` with
   named arguments (§30), and PHP binds a named argument by the name the
   implementation gives.
+- The lock moves to kariricode/contract 2.16.1, kariricode/exception
+  2.1.12 and kariricode/router 5.0.0.
 
 ### Added
 
