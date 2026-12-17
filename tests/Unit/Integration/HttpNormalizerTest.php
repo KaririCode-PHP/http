@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Tests\Unit\Integration;
 
+use KaririCode\Http\Core\Message\ServerRequest;
 use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidMessageException;
 use KaririCode\Http\Integration\HttpNormalizer;
-use KaririCode\Http\Message\ServerRequest;
 use KaririCode\Router\Contract\RequestNormalizer;
 use KaririCode\Router\Core\NormalizedRequest;
 use PHPUnit\Framework\Attributes\CoversClass;

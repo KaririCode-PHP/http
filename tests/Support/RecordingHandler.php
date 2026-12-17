@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Tests\Support;
 
-use KaririCode\Http\Message\Response;
+use KaririCode\Http\Core\Message\Response;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;

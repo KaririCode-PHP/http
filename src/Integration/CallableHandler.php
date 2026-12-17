@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Integration;
 
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\Stream;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\Stream;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -49,7 +49,7 @@ final readonly class CallableHandler implements RequestHandlerInterface
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         if (!is_callable($this->handler)) {
-            return new Response(500, headers: ['Content-Type' => 'application/json; charset=utf-8'], body: Stream::fromString('{"error":"Internal Server Error","status":500}'));
+            return new Response(statusCode: 500, headers: ['Content-Type' => 'application/json; charset=utf-8'], body: Stream::fromString('{"error":"Internal Server Error","status":500}'));
         }
 
         return self::response(($this->handler)($request));
@@ -60,9 +60,9 @@ final readonly class CallableHandler implements RequestHandlerInterface
         return match (true) {
             $result instanceof ResponseInterface => $result,
             $result === null => new Response(204),
-            is_string($result) => new Response(200, headers: ['Content-Type' => 'text/html; charset=utf-8'], body: Stream::fromString($result)),
-            is_array($result), is_object($result) => new Response(200, headers: ['Content-Type' => 'application/json; charset=utf-8'], body: Stream::fromString(json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE))),
-            default => new Response(200, headers: ['Content-Type' => 'text/plain; charset=utf-8'], body: Stream::fromString(is_scalar($result) ? (string) $result : '')),
+            is_string($result) => new Response(statusCode: 200, headers: ['Content-Type' => 'text/html; charset=utf-8'], body: Stream::fromString($result)),
+            is_array($result), is_object($result) => new Response(statusCode: 200, headers: ['Content-Type' => 'application/json; charset=utf-8'], body: Stream::fromString(json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE))),
+            default => new Response(statusCode: 200, headers: ['Content-Type' => 'text/plain; charset=utf-8'], body: Stream::fromString(is_scalar($result) ? (string) $result : '')),
         };
     }
 }

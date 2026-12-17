@@ -6,6 +6,47 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [5.0.0] — 2026-12-16
+
+The folders of `src/` follow the project structure of the KaririCode
+Specification (§31). No behaviour changes: the moved classes keep their
+names and their code, and only their namespaces change.
+
+### Changed
+
+- **Breaking:** only the roles of §31 stay at the top of `src/`
+  (`Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`,
+  `Event`, `Integration`, `Provider`, plus `Enum` and `Attribute`); the
+  folders of the domain move under `Core/`. Update the imports:
+
+  | 4.x | 5.0 |
+  |---|---|
+  | `KaririCode\Http\Emitter\` | `KaririCode\Http\Core\Emitter\` |
+  | `KaririCode\Http\Factory\` | `KaririCode\Http\Core\Factory\` |
+  | `KaririCode\Http\Handler\` | `KaririCode\Http\Core\Handler\` |
+  | `KaririCode\Http\Message\` | `KaririCode\Http\Core\Message\` |
+  | `KaririCode\Http\Middleware\` | `KaririCode\Http\Core\Middleware\` |
+  | `KaririCode\Http\Problem\` | `KaririCode\Http\Core\Problem\` |
+  | `KaririCode\Http\Security\` | `KaririCode\Http\Core\Security\` |
+
+- The tests mirror the new folders.
+- Every method call, static call and `new` with three or more arguments
+  in `src/` names them (§30): 37 calls.
+- Requires kariricode/router ^5.0, which moved its folders the same way.
+- **Breaking for implementations:** a `Router` given to
+  `RouterRequestHandler` keeps the parameter names of the
+  kariricode/router interface: the handler calls `Router::match()` with
+  named arguments (§30), and PHP binds a named argument by the name the
+  implementation gives.
+- The lock moves to kariricode/contract 2.16.1, kariricode/exception
+  2.1.12 and kariricode/router 5.0.0.
+
+### Added
+
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of
+  `src/` and `tests/` to §31, and `NamedArgumentsTest.php` keeps the calls
+  to §30, on every run.
+
 ## [4.2.0] — 2026-12-12
 
 ### Added

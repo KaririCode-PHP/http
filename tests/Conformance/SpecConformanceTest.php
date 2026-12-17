@@ -73,7 +73,7 @@ final class SpecConformanceTest extends TestCase
 
     /** Accepted deviation (ADR-001): the stream owns its resource and closes it when it goes away. */
     private const array MAGIC_METHODS = [
-        'KaririCode\Http\Message\Stream::__destruct',
+        'KaririCode\Http\Core\Message\Stream::__destruct',
     ];
 
     #[Test]
@@ -267,7 +267,7 @@ final class SpecConformanceTest extends TestCase
             }
 
             self::assertGreaterThan(0, $factories, $type->getName());
-            self::assertSame(0, preg_match('/new self\(\s*+(?!HttpCode::)/', $source), $type->getName() . ': every code is an HttpCode case');
+            self::assertSame(0, preg_match('/new self\(\s*+(?!(?:(?:error)?[cC]ode:\s*+)?HttpCode::)/', $source), $type->getName() . ': every code is an HttpCode case');
             self::assertFalse(self::interpolates($source), $type->getName() . ': no interpolated values; identifiers go through quote() (E-047)');
         }
     }
@@ -395,7 +395,7 @@ final class SpecConformanceTest extends TestCase
             [
                 'php' => '^8.4',
                 'kariricode/exception' => '^2.1',
-                'kariricode/router' => '^4.2',
+                'kariricode/router' => '^5.0',
                 'psr/clock' => '^1.0',
                 'psr/http-factory' => '^1.1',
                 'psr/http-message' => '^2.0',

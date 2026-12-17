@@ -37,8 +37,8 @@ middleware and handler.
 ## Requirements
 
 - PHP ^8.4
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.2
-- [kariricode/router](https://github.com/KaririCode-PHP/router) ^4.2
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.1
+- [kariricode/router](https://github.com/KaririCode-PHP/router) ^5.0
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0
 - [psr/http-factory](https://packagist.org/packages/psr/http-factory) ^1.1
 - [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
@@ -60,9 +60,9 @@ composer require kariricode/http
 ### Messages
 
 ```php
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
-use KaririCode\Http\Message\Stream;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Stream;
 
 $request = ServerRequest::fromGlobals();
 $page = (int) ($request->getQueryParams()['page'] ?? 1);
@@ -90,12 +90,12 @@ fields are skipped instead of failing the request.
 
 ```php
 // illustrative — needs kariricode/router, your container and your ShowUser handler
-use KaririCode\Http\Emitter\SapiEmitter;
-use KaririCode\Http\Handler\MiddlewareDispatcher;
+use KaririCode\Http\Core\Emitter\SapiEmitter;
+use KaririCode\Http\Core\Handler\MiddlewareDispatcher;
+use KaririCode\Http\Core\Middleware\CorsConfiguration;
+use KaririCode\Http\Core\Middleware\CorsMiddleware;
+use KaririCode\Http\Core\Middleware\TrailingSlashMiddleware;
 use KaririCode\Http\Integration\RouterRequestHandler;
-use KaririCode\Http\Middleware\CorsConfiguration;
-use KaririCode\Http\Middleware\CorsMiddleware;
-use KaririCode\Http\Middleware\TrailingSlashMiddleware;
 use KaririCode\Router\Core\RouteRegistry;
 
 $routes = (new RouteRegistry())
@@ -134,8 +134,8 @@ gRPC, GraphQL or the console ([ADR-008](docs/adr/ADR-008-problem-details.md)).
 
 ```php
 use KaririCode\Contract\Exception\NotFound;
-use KaririCode\Http\Message\ServerRequest;
-use KaririCode\Http\Middleware\ProblemDetailsMiddleware;
+use KaririCode\Http\Core\Message\ServerRequest;
+use KaririCode\Http\Core\Middleware\ProblemDetailsMiddleware;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -178,7 +178,7 @@ assert(json_decode((string) $response->getBody(), true) === [
 - A fault of the server shows a generic text, never its message or its
   code; the `report` closure receives it first, so the application logs it.
   `correlate` gives the ID the response quotes as `correlationId`.
-- `Problem\ProblemDetails::encode()` answers a `Failure` that did not come
+- `Core\Problem\ProblemDetails::encode()` answers a `Failure` that did not come
   from an exception, such as `Failure::invalid($validationResult)`.
 - `new ProblemDetails(debug: true)` adds the cause's class and message; keep
   it off in production builds (Spec §23.6).
@@ -186,7 +186,7 @@ assert(json_decode((string) $response->getBody(), true) === [
 ## CORS
 
 ```php
-use KaririCode\Http\Middleware\CorsConfiguration;
+use KaririCode\Http\Core\Middleware\CorsConfiguration;
 
 CorsConfiguration::permissive();                         // public API: "*", no credentials
 CorsConfiguration::singleOrigin('https://app.example.com'); // one origin, with credentials
@@ -201,8 +201,8 @@ credentialed responses. Listed policies add `Vary: Origin` to every response.
 
 ```php
 // illustrative — needs the application's middleware pipeline and certificates on disk
-use KaririCode\Http\Middleware\ClientCertificateMiddleware;
-use KaririCode\Http\Security\TlsConfiguration;
+use KaririCode\Http\Core\Middleware\ClientCertificateMiddleware;
+use KaririCode\Http\Core\Security\TlsConfiguration;
 
 $tls = TlsConfiguration::mutual('/etc/tls/server.pem', '/etc/tls/server.key', '/etc/tls/clients-ca.pem')
     ->withTrustedProxies(['10.0.0.0/8'])          // only these peers may send X-SSL-Client-* headers
@@ -257,7 +257,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 35 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 35 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

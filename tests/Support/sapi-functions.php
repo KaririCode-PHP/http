@@ -10,7 +10,7 @@ declare(strict_types=1);
  * line, which the CLI SAPI would otherwise drop.
  */
 
-namespace KaririCode\Http\Emitter;
+namespace KaririCode\Http\Core\Emitter;
 
 use KaririCode\Http\Tests\Support\SapiRecorder;
 
