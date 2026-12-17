@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace KaririCode\Http\Integration;
 
 use Closure;
+use KaririCode\Http\Core\Handler\MiddlewareStep;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\Stream;
 use KaririCode\Http\Exception\InvalidConfigurationException;
-use KaririCode\Http\Handler\MiddlewareStep;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\Stream;
 use KaririCode\Router\Contract\Router;
 use KaririCode\Router\Exception\MethodNotAllowedException;
 use KaririCode\Router\Exception\RouteNotFoundException;
@@ -87,7 +87,7 @@ final class RouterRequestHandler implements RequestHandlerInterface
         $path = $uri->getPath();
 
         try {
-            $result = $this->router->match($request->getMethod(), $path === '' ? '/' : $path, new MatchContext($uri->getHost(), $uri->getScheme()));
+            $result = $this->router->match(method: $request->getMethod(), uri: $path === '' ? '/' : $path, context: new MatchContext($uri->getHost(), $uri->getScheme()));
         } catch (RouteNotFoundException) {
             return self::error(404, 'Not Found');
         } catch (MethodNotAllowedException $e) {
@@ -142,6 +142,6 @@ final class RouterRequestHandler implements RequestHandlerInterface
 
     private static function error(int $status, string $message): ResponseInterface
     {
-        return new Response($status, headers: ['Content-Type' => 'application/json; charset=utf-8'], body: Stream::fromString(json_encode(['error' => $message, 'status' => $status], JSON_THROW_ON_ERROR)));
+        return new Response(statusCode: $status, headers: ['Content-Type' => 'application/json; charset=utf-8'], body: Stream::fromString(json_encode(['error' => $message, 'status' => $status], JSON_THROW_ON_ERROR)));
     }
 }

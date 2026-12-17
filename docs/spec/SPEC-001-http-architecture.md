@@ -13,7 +13,7 @@ message validates what it holds, so no value can split the wire format
 SAPI (or a runtime that builds PSR-7 requests) does.
 
 Dependencies: `kariricode/exception` ^2.0.2 (family bases, code table),
-`kariricode/router` ^4.2 (imported only by `src/Integration`), and the PSR
+`kariricode/router` ^5.0 (imported only by `src/Integration`), and the PSR
 interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 `psr/http-server-handler` ^1.0, `psr/http-server-middleware` ^1.0,
 `psr/clock` ^1.0. ext-openssl is suggested for certificate fingerprints.
@@ -22,35 +22,35 @@ interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 
 | Type | Kind | Role |
 |---|---|---|
-| `Message\Request` | final, PSR-7 | client request: request line, headers, body |
-| `Message\Response` | final, PSR-7 | status, reason phrase, headers, body |
-| `Message\ServerRequest` | final, PSR-7 | server-side request; `fromGlobals()`, `fromServer()` (§6) |
-| `Message\Stream` | final, PSR-7 | a PHP stream resource it owns (§5) |
-| `Message\Uri` | final, PSR-7 | RFC 3986 components, checked and encoded (§4) |
-| `Message\UploadedFile` | final, PSR-7 | an upload; `treeFromGlobals()` reads `$_FILES` (§5) |
-| `Message\MessageState` | trait | protocol version, headers, body |
-| `Message\RequestLine` | trait | method, request target, URI, Host |
-| `Message\HttpGrammar` | final, static rules | token, field value, request target, version |
-| `Message\Silently` | final, static | runs a filesystem call with warnings turned into return values |
-| `Factory\HttpFactory` | final, PSR-17 | the six factories |
-| `Handler\MiddlewareDispatcher` | final, PSR-15 handler | middleware queue in front of a fallback |
-| `Handler\MiddlewareStep` | final readonly, PSR-15 handler | one immutable step of a queue |
-| `Middleware\CorsMiddleware` | final, PSR-15 | CORS preflights and response headers (§8) |
-| `Middleware\CorsConfiguration` | final readonly | CORS policy, validated (ADR-006) |
-| `Middleware\ClientCertificateMiddleware` | final, PSR-15 | client-certificate policy (§9) |
-| `Middleware\TrailingSlashMiddleware` | final, PSR-15 | path normalisation before routing |
-| `Middleware\ProblemDetailsMiddleware` | final readonly, PSR-15 | the error boundary: any Throwable as RFC 9457 (§13, ADR-008) |
-| `Problem\ProblemDetails` | final readonly | a kariricode/exception `Failure` as an RFC 9457 response (§13) |
-| `Security\TlsConfiguration` | final readonly | TLS settings, client policy, trusted proxies |
-| `Security\ClientCertificate` | final readonly | what the TLS layer verified |
-| `Security\DistinguishedName` | final, static | RFC 4514 and one-line DN reader |
-| `Security\NetworkRange` | final readonly | IPv4/IPv6 address or CIDR range |
-| `Security\PeerVerifyMode` | enum | None, Optional, Require |
-| `Security\SystemClock` | final readonly, PSR-20 | wall clock in UTC |
+| `Core\Message\Request` | final, PSR-7 | client request: request line, headers, body |
+| `Core\Message\Response` | final, PSR-7 | status, reason phrase, headers, body |
+| `Core\Message\ServerRequest` | final, PSR-7 | server-side request; `fromGlobals()`, `fromServer()` (§6) |
+| `Core\Message\Stream` | final, PSR-7 | a PHP stream resource it owns (§5) |
+| `Core\Message\Uri` | final, PSR-7 | RFC 3986 components, checked and encoded (§4) |
+| `Core\Message\UploadedFile` | final, PSR-7 | an upload; `treeFromGlobals()` reads `$_FILES` (§5) |
+| `Core\Message\MessageState` | trait | protocol version, headers, body |
+| `Core\Message\RequestLine` | trait | method, request target, URI, Host |
+| `Core\Message\HttpGrammar` | final, static rules | token, field value, request target, version |
+| `Core\Message\Silently` | final, static | runs a filesystem call with warnings turned into return values |
+| `Core\Factory\HttpFactory` | final, PSR-17 | the six factories |
+| `Core\Handler\MiddlewareDispatcher` | final, PSR-15 handler | middleware queue in front of a fallback |
+| `Core\Handler\MiddlewareStep` | final readonly, PSR-15 handler | one immutable step of a queue |
+| `Core\Middleware\CorsMiddleware` | final, PSR-15 | CORS preflights and response headers (§8) |
+| `Core\Middleware\CorsConfiguration` | final readonly | CORS policy, validated (ADR-006) |
+| `Core\Middleware\ClientCertificateMiddleware` | final, PSR-15 | client-certificate policy (§9) |
+| `Core\Middleware\TrailingSlashMiddleware` | final, PSR-15 | path normalisation before routing |
+| `Core\Middleware\ProblemDetailsMiddleware` | final readonly, PSR-15 | the error boundary: any Throwable as RFC 9457 (§13, ADR-008) |
+| `Core\Problem\ProblemDetails` | final readonly | a kariricode/exception `Failure` as an RFC 9457 response (§13) |
+| `Core\Security\TlsConfiguration` | final readonly | TLS settings, client policy, trusted proxies |
+| `Core\Security\ClientCertificate` | final readonly | what the TLS layer verified |
+| `Core\Security\DistinguishedName` | final, static | RFC 4514 and one-line DN reader |
+| `Core\Security\NetworkRange` | final readonly | IPv4/IPv6 address or CIDR range |
+| `Core\Security\PeerVerifyMode` | enum | None, Optional, Require |
+| `Core\Security\SystemClock` | final readonly, PSR-20 | wall clock in UTC |
 | `Integration\HttpNormalizer` | final | router `RequestNormalizer` for PSR-7 requests |
 | `Integration\RouterRequestHandler` | final, PSR-15 handler | match, route middleware, handler (§10) |
 | `Integration\CallableHandler` | final readonly, PSR-15 handler | route handler results to responses |
-| `Emitter\SapiEmitter` | final | status line, headers and body through the SAPI (§11) |
+| `Core\Emitter\SapiEmitter` | final | status line, headers and body through the SAPI (§11) |
 | `Enum\StatusCode` | backed enum | registered statuses, phrases, classes |
 | `Exception\HttpCode` | enum, `ErrorCode` | codes 1700–1799, prefix HTTP (ADR-003) |
 | `Exception\InvalidMessageException` | final, Validation, `\InvalidArgumentException` | 1700–1712 |

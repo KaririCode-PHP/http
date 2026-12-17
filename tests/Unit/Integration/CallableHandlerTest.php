@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Tests\Unit\Integration;
 
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Stream;
 use KaririCode\Http\Integration\CallableHandler;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
-use KaririCode\Http\Message\Stream;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;

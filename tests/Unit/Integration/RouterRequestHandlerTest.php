@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Tests\Unit\Integration;
 
+use KaririCode\Http\Core\Handler\MiddlewareStep;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidConfigurationException;
-use KaririCode\Http\Handler\MiddlewareStep;
 use KaririCode\Http\Integration\CallableHandler;
 use KaririCode\Http\Integration\RouterRequestHandler;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
 use KaririCode\Router\Contract\Router;
 use KaririCode\Router\Core\MatchResult;
 use KaririCode\Router\Core\RouteEntry;

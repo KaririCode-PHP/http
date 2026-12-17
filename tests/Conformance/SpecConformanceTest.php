@@ -73,7 +73,7 @@ final class SpecConformanceTest extends TestCase
 
     /** Accepted deviation (ADR-001): the stream owns its resource and closes it when it goes away. */
     private const array MAGIC_METHODS = [
-        'KaririCode\Http\Message\Stream::__destruct',
+        'KaririCode\Http\Core\Message\Stream::__destruct',
     ];
 
     #[Test]
@@ -395,7 +395,7 @@ final class SpecConformanceTest extends TestCase
             [
                 'php' => '^8.4',
                 'kariricode/exception' => '^2.1',
-                'kariricode/router' => '^4.2',
+                'kariricode/router' => '^5.0',
                 'psr/clock' => '^1.0',
                 'psr/http-factory' => '^1.1',
                 'psr/http-message' => '^2.0',
