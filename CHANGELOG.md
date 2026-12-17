@@ -33,6 +33,11 @@ names and their code, and only their namespaces change.
 - Every method call, static call and `new` with three or more arguments
   in `src/` names them (§30): 37 calls.
 - Requires kariricode/router ^5.0, which moved its folders the same way.
+- **Breaking for implementations:** a `Router` given to
+  `RouterRequestHandler` keeps the parameter names of the
+  kariricode/router interface: the handler calls `Router::match()` with
+  named arguments (§30), and PHP binds a named argument by the name the
+  implementation gives.
 
 ### Added
 
