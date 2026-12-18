@@ -7,8 +7,10 @@ namespace KaririCode\Http\Tests\Unit\Integration;
 use KaririCode\Http\Core\Handler\MiddlewareStep;
 use KaririCode\Http\Core\Message\Response;
 use KaririCode\Http\Core\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Stream;
 use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidConfigurationException;
+use KaririCode\Http\Exception\InvalidHeaderValueException;
 use KaririCode\Http\Integration\CallableHandler;
 use KaririCode\Http\Integration\RouterRequestHandler;
 use KaririCode\Router\Contract\Router;
@@ -70,25 +72,109 @@ final class RouterRequestHandlerTest extends TestCase
     }
 
     #[Test]
-    public function anUnknownPathIsAJson404(): void
+    public function anUnknownPathIsA404InProblemDetails(): void
     {
         $response = $this->handler(new RouteRegistry())->handle(new ServerRequest('GET', '/missing'));
+        $problem = json_decode((string) $response->getBody(), true);
 
         self::assertSame(404, $response->getStatusCode());
-        self::assertSame('application/json; charset=utf-8', $response->getHeaderLine('Content-Type'));
-        self::assertSame(['error' => 'Not Found', 'status' => 404], json_decode((string) $response->getBody(), true));
+        self::assertSame('application/problem+json', $response->getHeaderLine('Content-Type'));
+        self::assertIsArray($problem);
+        self::assertSame(['type' => 'about:blank', 'title' => 'Not Found', 'status' => 404], array_slice($problem, 0, 3));
+        self::assertSame('RO_5010', $problem['code']);
+        self::assertStringNotContainsString('/missing', (string) $response->getBody(), 'the detail never repeats the path the client sent');
     }
 
     #[Test]
-    public function aKnownPathWithAnotherMethodIsA405WithAllow(): void
+    public function aKnownPathWithAnotherMethodIsA405WithAllowInProblemDetails(): void
     {
         $routes = (new RouteRegistry())->get('/users', 'record')->post('/users', 'record');
 
         $response = $this->handler($routes)->handle(new ServerRequest('DELETE', '/users'));
+        $problem = json_decode((string) $response->getBody(), true);
 
         self::assertSame(405, $response->getStatusCode());
-        self::assertSame('GET, HEAD, POST', $response->getHeaderLine('Allow'));
-        self::assertSame(['error' => 'Method Not Allowed', 'status' => 405], json_decode((string) $response->getBody(), true));
+        self::assertSame('GET, HEAD, POST, OPTIONS', $response->getHeaderLine('Allow'), 'the handler answers OPTIONS itself');
+        self::assertSame('application/problem+json', $response->getHeaderLine('Content-Type'));
+        self::assertIsArray($problem);
+        self::assertSame(['type' => 'about:blank', 'title' => 'Method Not Allowed', 'status' => 405], array_slice($problem, 0, 3));
+        self::assertSame('RO_5011', $problem['code']);
+        self::assertSame([], $this->seen);
+    }
+
+    // ── OPTIONS and HEAD ─────────────────────────────────────────────────
+
+    #[Test]
+    public function anOptionsRequestForAPathWithoutAnOptionsRouteIs204WithAllow(): void
+    {
+        $routes = (new RouteRegistry())->get('/users', 'record')->post('/users', 'record');
+
+        $response = $this->handler($routes)->handle(new ServerRequest('OPTIONS', '/users'));
+
+        self::assertSame(204, $response->getStatusCode());
+        self::assertSame('GET, HEAD, POST, OPTIONS', $response->getHeaderLine('Allow'));
+        self::assertFalse($response->hasHeader('Accept-Patch'), 'no patch formats were given');
+        self::assertSame('', (string) $response->getBody());
+        self::assertSame(204, $this->handler($routes)->handle(new ServerRequest('options', '/users'))->getStatusCode(), 'matched in upper case like the other methods');
+        self::assertSame([], $this->seen, 'no handler runs');
+    }
+
+    #[Test]
+    public function anOptionsRouteOfTheApplicationAnswersInstead(): void
+    {
+        $routes = (new RouteRegistry())->get('/users', 'record')->route(['OPTIONS'], '/users', 'options here');
+
+        $response = $this->handler($routes)->handle(new ServerRequest('OPTIONS', '/users'));
+
+        self::assertSame([200, 'options here'], [$response->getStatusCode(), (string) $response->getBody()]);
+        self::assertSame('GET, HEAD, OPTIONS', $this->handler($routes)->handle(new ServerRequest('PUT', '/users'))->getHeaderLine('Allow'), 'OPTIONS is listed once');
+    }
+
+    #[Test]
+    public function acceptPatchIsSentForAPathThatTakesPatch(): void
+    {
+        $routes = (new RouteRegistry())->get('/users/{id}', 'record')->patch('/users/{id}', 'record')->get('/reports', 'record');
+        $handler = new RouterRequestHandler($routes, $this->resolve(...), acceptPatch: ['application/merge-patch+json', 'application/json-patch+json']);
+
+        $patchable = $handler->handle(new ServerRequest('OPTIONS', '/users/7'));
+        $readOnly = $handler->handle(new ServerRequest('OPTIONS', '/reports'));
+
+        self::assertSame('GET, HEAD, PATCH, OPTIONS', $patchable->getHeaderLine('Allow'));
+        self::assertSame('application/merge-patch+json, application/json-patch+json', $patchable->getHeaderLine('Accept-Patch'));
+        self::assertFalse($readOnly->hasHeader('Accept-Patch'), 'a path without PATCH');
+    }
+
+    #[Test]
+    public function anAcceptPatchEntryOutOfTheFieldGrammarIsRefused(): void
+    {
+        foreach (["application/json\r\nX-Injected: 1", 'a, b', ' '] as $entry) {
+            try {
+                new RouterRequestHandler(new RouteRegistry(), $this->resolve(...), acceptPatch: [$entry]);
+                self::fail('accepted ' . json_encode($entry));
+            } catch (InvalidHeaderValueException $e) {
+                self::assertSame(HttpCode::InvalidHeaderValue, $e->errorCode);
+            }
+        }
+    }
+
+    #[Test]
+    public function aResponseToHeadLeavesWithoutContentAndWithTheLengthOfGet(): void
+    {
+        $routes = (new RouteRegistry())->get('/hello', 'hello')->get('/sized', 'sized')->get('/empty', 'empty');
+        $handler = new RouterRequestHandler($routes, static fn(mixed $target): \Closure => match ($target) {
+            'sized' => static fn(): ResponseInterface => new Response(200, headers: ['Content-Length' => '99'], body: Stream::fromString('hello')),
+            'empty' => static fn(): ResponseInterface => new Response(204),
+            default => static fn(): string => 'hello',
+        });
+
+        $head = $handler->handle(new ServerRequest('HEAD', '/hello'));
+        $get = $handler->handle(new ServerRequest('GET', '/hello'));
+
+        self::assertSame(['', '5'], [(string) $head->getBody(), $head->getHeaderLine('Content-Length')]);
+        self::assertSame($get->getHeaderLine('Content-Type'), $head->getHeaderLine('Content-Type'), 'the headers of GET');
+        self::assertSame(['hello', ''], [(string) $get->getBody(), $get->getHeaderLine('Content-Length')], 'GET is left alone');
+        self::assertSame('99', $handler->handle(new ServerRequest('head', '/sized'))->getHeaderLine('Content-Length'), 'a length the handler set stays');
+        self::assertFalse($handler->handle(new ServerRequest('HEAD', '/empty'))->hasHeader('Content-Length'), 'nothing to count, no length');
     }
 
     #[Test]

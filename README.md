@@ -8,7 +8,7 @@
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
 [![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
-PSR-7 messages, PSR-17 factories and PSR-15 dispatch, with CORS, mTLS and a handler backed by kariricode/router.
+PSR-7 messages, PSR-17 factories and PSR-15 dispatch, with CORS, mTLS, trusted proxies and a handler backed by kariricode/router.
 
 Every message validates what it holds, so a header value, method or reason
 phrase cannot split the response on the wire. A SAPI emitter writes the
@@ -24,8 +24,10 @@ middleware and handler.
 - [Problem details](#problem-details)
 - [CORS](#cors)
 - [Client certificates (mTLS)](#client-certificates-mtls)
+- [Trusted proxies](#trusted-proxies)
 - [Limits](#limits)
 - [Errors](#errors)
+- [Upgrading from 6.0](#upgrading-from-60)
 - [Upgrading from 5.x](#upgrading-from-5x)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -124,6 +126,34 @@ $app = (new MiddlewareDispatcher($router))
   object (JSON) or another scalar (text).
 - `TrailingSlashMiddleware` redirects `GET /users/` to `/users` with a
   host-free Location.
+- What no route matches is answered as RFC 9457 problem details, like every
+  other failure of the pipeline: 404, or 405 with Allow
+  ([ADR-011](docs/adr/ADR-011-routing-answers-as-http-says.md)).
+- An OPTIONS request for a path without an OPTIONS route is 204 with Allow;
+  given the patch formats the application reads, the path that takes PATCH
+  also gets Accept-Patch (RFC 5789 §3.1). A response to HEAD leaves without
+  content, with the Content-Length GET would send.
+
+```php
+use KaririCode\Http\Core\Message\ServerRequest;
+use KaririCode\Http\Integration\RouterRequestHandler;
+use KaririCode\Router\Core\RouteRegistry;
+
+$routes = (new RouteRegistry())->get('/orders/{id}', 'show')->patch('/orders/{id}', 'update');
+$handler = new RouterRequestHandler($routes, static fn(mixed $target): \Closure => static fn(): array => ['id' => 7], acceptPatch: ['application/merge-patch+json']);
+
+$options = $handler->handle(new ServerRequest('OPTIONS', '/orders/7'));
+echo $options->getStatusCode(), ' ', $options->getHeaderLine('Allow'), ' | ', $options->getHeaderLine('Accept-Patch'), "\n";
+// 204 GET, HEAD, PATCH, OPTIONS | application/merge-patch+json
+
+$refused = $handler->handle(new ServerRequest('DELETE', '/orders/7'));
+echo $refused->getStatusCode(), ' ', $refused->getHeaderLine('Content-Type'), ' ', $refused->getHeaderLine('Allow'), "\n";
+// 405 application/problem+json GET, HEAD, PATCH, OPTIONS
+
+$head = $handler->handle(new ServerRequest('HEAD', '/orders/7'));
+echo '[', $head->getBody(), '] ', $head->getHeaderLine('Content-Length'), "\n";
+// [] 8
+```
 
 ## Problem details
 
@@ -181,7 +211,10 @@ assert(json_decode((string) $response->getBody(), true) === [
   code; the `report` closure receives it first, so the application logs it.
   `correlate` gives the ID the response quotes as `correlationId`.
 - `Core\Problem\ProblemDetails::encode()` answers a `Failure` that did not come
-  from an exception, such as `Failure::invalid($validationResult)`.
+  from an exception, such as `Failure::invalid($validationResult)`;
+  `encodeAs()` writes the same body with a status the caller chooses, for one
+  a category cannot name: the 405 of routing, the 406, 412 or 415 of a REST
+  API ([ADR-011](docs/adr/ADR-011-routing-answers-as-http-says.md)).
 - `new ProblemDetails(debug: true)` adds the cause's class and message; keep
   it off in production builds (Spec §23.6).
 
@@ -219,6 +252,41 @@ The certificate is believed only from the web server's `SSL_CLIENT_*`
 variables, or from `X-SSL-Client-*` headers when `REMOTE_ADDR` is a trusted
 proxy; from anyone else those headers are removed. Verification must read
 `SUCCESS`, and with pinning a certificate without a fingerprint is refused.
+
+## Trusted proxies
+
+Behind a load balancer, PHP sees the proxy: its address, often `http` and
+an internal port. `TrustedProxyMiddleware` gives the request back what the
+client asked for, only when the peer that connected is a proxy you list:
+
+```php
+use KaririCode\Http\Core\Message\ServerRequest;
+use KaririCode\Http\Core\Middleware\TrustedProxyMiddleware;
+use KaririCode\Http\Integration\CallableHandler;
+use Psr\Http\Message\ServerRequestInterface;
+
+$request = new ServerRequest(
+    method: 'GET',
+    uri: 'http://app.internal:8080/orders',
+    headers: ['Forwarded' => 'for=198.51.100.66;host=forged.example, for=203.0.113.7;proto=https;host=shop.example'],
+    serverParams: ['REMOTE_ADDR' => '10.0.0.5'],
+);
+$handler = new CallableHandler(static fn(ServerRequestInterface $seen): string => $seen->getUri() . ' ' . $seen->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS));
+
+echo (new TrustedProxyMiddleware(['10.0.0.0/8']))->process($request, $handler)->getBody(), "\n";
+// https://shop.example/orders 203.0.113.7
+```
+
+- The chain is read from the right, past every trusted proxy: the first
+  address that is not one is the client, so what a client writes to its left
+  is never believed ([ADR-012](docs/adr/ADR-012-trusted-proxies.md)).
+- Forwarded (RFC 7239) is read by default; `legacyHeaders: true` also reads
+  X-Forwarded-For and the first value of X-Forwarded-Proto, -Host and -Port,
+  which the edge proxy must overwrite, never append (OWASP ASVS 5.0 V4.1.3).
+- From a peer you do not list, the fields are ignored and the client is the
+  peer. A field out of the grammar, over 8 KiB or over 32 hops moves nothing.
+- Pass the attribute to kariricode/rate-limiter's `keyOf`, and place the
+  middleware in front of anything that reads the host or the scheme.
 
 ## Limits
 
@@ -280,6 +348,21 @@ the code through `CarriesErrorCode`; a `catch` of the 5.x names keeps working
 | HTTP_1765 | `InvalidVerifyDepthException` | `InvalidConfigurationException` | Configuration | `belowOne()` |
 | HTTP_1766 | `UnresolvableMiddlewareException` | `InvalidConfigurationException` | Configuration | `notPsr15()` |
 
+## Upgrading from 6.0
+
+6.1.0 adds to the API and changes two bodies:
+
+- The 404 and 405 of `RouterRequestHandler` are problem details
+  (`application/problem+json`, with `type`, `title`, `status`, `detail` and
+  `code`), no longer `{"error": …, "status": …}`; a client that read `error`
+  reads `title` or `code`.
+- The Allow of a 405 lists OPTIONS, which the handler now answers with 204
+  for a path without an OPTIONS route. A response to HEAD leaves without
+  content.
+- `RouterRequestHandler` takes two optional parameters, `acceptPatch` and
+  `problems`; `ProblemDetails` gains `encodeAs()`; `TrustedProxyMiddleware`
+  is new. Existing calls do not change.
+
 ## Upgrading from 5.x
 
 6.0.0 gives each code its own final class, and the families follow who fixes
@@ -321,7 +404,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 70 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 71 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

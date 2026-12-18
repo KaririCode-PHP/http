@@ -22,6 +22,7 @@ use KaririCode\Contract\Result\ValidationError;
 use KaririCode\Contract\Result\ValidationResult;
 use KaririCode\Exception\Failure;
 use KaririCode\Http\Core\Problem\ProblemDetails;
+use KaririCode\Http\Enum\StatusCode;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -172,6 +173,25 @@ final class ProblemDetailsTest extends TestCase
 
         self::assertStringContainsString('Configuração / inválida', $body);
         self::assertStringContainsString("\u{FFFD}(", $body);
+    }
+
+    #[Test]
+    public function encodeAsWritesTheSameBodyWithTheStatusTheEdgeChose(): void
+    {
+        $failure = Failure::of(new class ('[RO_5011] The path takes GET and HEAD.') extends \OutOfBoundsException implements NotFound {});
+        $problems = new ProblemDetails(challenge: 'Bearer realm="api"');
+
+        $refused = $problems->encodeAs(status: StatusCode::MethodNotAllowed, failure: $failure, correlationId: 'trace-7');
+        $unauthorized = $problems->encodeAs(status: StatusCode::Unauthorized, failure: $failure);
+
+        self::assertSame([405, 'application/problem+json'], [$refused->getStatusCode(), $refused->getHeaderLine('Content-Type')]);
+        self::assertSame(
+            ['type' => 'about:blank', 'title' => 'Method Not Allowed', 'status' => 405, 'detail' => 'The path takes GET and HEAD.', 'code' => 'RO_5011', 'correlationId' => 'trace-7'],
+            self::problem($refused),
+        );
+        self::assertFalse($refused->hasHeader('WWW-Authenticate'));
+        self::assertSame('Bearer realm="api"', $unauthorized->getHeaderLine('WWW-Authenticate'), 'a 401 carries its challenge whoever chose it');
+        self::assertSame(404, $problems->encode($failure)->getStatusCode(), 'encode() still answers by category');
     }
 
     /**

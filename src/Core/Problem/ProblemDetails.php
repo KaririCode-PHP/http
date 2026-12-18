@@ -19,7 +19,9 @@ use Psr\Http\Message\ResponseInterface;
  * extension members `code`, `errors` (one entry per field error, with a
  * JSON Pointer) and `correlationId`. 429 and 503 carry Retry-After when the
  * failure knows its delay; 401 carries the configured WWW-Authenticate
- * challenge, which RFC 9110 requires.
+ * challenge, which RFC 9110 requires. `encodeAs()` writes the same body
+ * with a status the protocol edge knows and the category cannot say, such
+ * as the 405 of a path that does not take the method (ADR-011).
  *
  * ARFA 1.3: P4 (the HTTP encoding of a protocol-neutral failure, §7.2 and
  * step 13). Specification 4.8.1: final, immutable.
@@ -39,7 +41,8 @@ use Psr\Http\Message\ResponseInterface;
  *     // 422, application/problem+json, errors[].pointer = "#/address/zip"
  *
  * References: RFC 9457 §3, §3.2 and §4.2.1; RFC 9110 §10.2.3, §11.6.1 and
- * §15; RFC 6901 (JSON Pointer); KaririCode Specification ADR-001; ADR-008.
+ * §15; RFC 6901 (JSON Pointer); KaririCode Specification ADR-001; ADR-008,
+ * ADR-011.
  *
  * @see https://www.rfc-editor.org/rfc/rfc9457#section-3
  *
@@ -56,7 +59,17 @@ final readonly class ProblemDetails
 
     public function encode(Failure $failure, ?string $correlationId = null): ResponseInterface
     {
-        $status = self::statusOf($failure);
+        return $this->encodeAs(status: self::statusOf($failure), failure: $failure, correlationId: $correlationId);
+    }
+
+    /**
+     * The failure with a status the edge chose, for one its category cannot
+     * name: a 405 from routing, a 412 or a 415 from the conventions of a
+     * REST API. The body, and the headers a 401, 429 or 503 needs, are those
+     * of encode().
+     */
+    public function encodeAs(StatusCode $status, Failure $failure, ?string $correlationId = null): ResponseInterface
+    {
         $headers = ['Content-Type' => 'application/problem+json'];
 
         if ($status === StatusCode::Unauthorized) {

@@ -1,13 +1,14 @@
 # SPEC-001 — kariricode/http Architecture
 
-**Version:** 6.0.0 · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
-**Date:** 2026-12-07 (4.0.0 of 2026-11-27; first written 2026-03-03)
+**Version:** 6.1.0 · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Date:** 2026-12-18 (6.0.0 of 2026-12-07, 4.0.0 of 2026-11-27; first written 2026-03-03)
 
 ## 1. Scope
 
 kariricode/http implements PSR-7 messages, PSR-17 factories and PSR-15
-dispatch for PHP 8.4, with middleware for CORS, client certificates and
-trailing slashes, a SAPI emitter, and the bridge to kariricode/router. Every
+dispatch for PHP 8.4, with middleware for CORS, client certificates,
+trusted proxies and trailing slashes, a SAPI emitter, and the bridge to
+kariricode/router. Every
 message validates what it holds, so no value can split the wire format
 (ADR-005). It is not an HTTP server and does not parse raw requests: PHP's
 SAPI (or a runtime that builds PSR-7 requests) does.
@@ -39,12 +40,14 @@ interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 | `Core\Middleware\CorsConfiguration` | final readonly | CORS policy, validated (ADR-006) |
 | `Core\Middleware\ClientCertificateMiddleware` | final, PSR-15 | client-certificate policy (§9) |
 | `Core\Middleware\TrailingSlashMiddleware` | final, PSR-15 | path normalisation before routing |
+| `Core\Middleware\TrustedProxyMiddleware` | final readonly, PSR-15 | the client, scheme and host a trusted proxy forwards (§15, ADR-012) |
 | `Core\Middleware\ProblemDetailsMiddleware` | final readonly, PSR-15 | the error boundary: any Throwable as RFC 9457 (§13, ADR-008) |
 | `Core\Problem\ProblemDetails` | final readonly | a kariricode/exception `Failure` as an RFC 9457 response (§13) |
 | `Core\Security\TlsConfiguration` | final readonly | TLS settings, client policy, trusted proxies |
 | `Core\Security\ClientCertificate` | final readonly | what the TLS layer verified |
 | `Core\Security\DistinguishedName` | final, static | RFC 4514 and one-line DN reader |
 | `Core\Security\NetworkRange` | final readonly | IPv4/IPv6 address or CIDR range |
+| `Core\Security\ForwardedHops` | final readonly, `@internal` | the hops of Forwarded or X-Forwarded-*, read from the right (§15) |
 | `Core\Security\PeerVerifyMode` | enum | None, Optional, Require |
 | `Core\Security\SystemClock` | final readonly, PSR-20 | wall clock in UTC |
 | `Integration\HttpNormalizer` | final | router `RequestNormalizer` for PSR-7 requests |
@@ -162,15 +165,23 @@ terminate TLS themselves.
 
 `HttpNormalizer` maps a PSR-7 server request to the router's
 `NormalizedRequest` (upper-cased method, path or `/`). `RouterRequestHandler`
-matches with the URI's host and scheme as the router's `MatchContext`,
-answers 404 and 405 (with Allow) as JSON, answers a redirect result with 301
-(GET, HEAD) or 308 and the query string, without running middleware or the
-handler, runs a fallback result and answers 404, adds route parameters and
-`_route` as attributes, resolves every route middleware name through its
-resolver, throwing 1766 for one that is not a PSR-15 middleware, and runs
-global middleware, route middleware and the handler through
-`CallableHandler`: a response passes through; null is 204; a string is HTML;
-an array or object is JSON; other scalars are text; a non-callable is 500.
+matches with the URI's host and scheme as the router's `MatchContext` and
+answers what does not match as RFC 9457 problem details through
+`ProblemDetails::encodeAs()` (ADR-011): 404, and 405 with Allow. An OPTIONS
+request for a path that has no OPTIONS route is 204 with Allow, and with
+Accept-Patch when the path takes PATCH and the handler was given the patch
+formats (`acceptPatch`; an entry that is not field content or holds a comma
+is 1701); Allow lists OPTIONS after the path's methods, in a 405 too. It
+answers a redirect result with 301 (GET, HEAD) or 308 and the query string,
+without running middleware or the handler, runs a fallback result and
+answers 404, adds route parameters and `_route` as attributes, resolves
+every route middleware name through its resolver, throwing 1766 for one that
+is not a PSR-15 middleware, and runs global middleware, route middleware and
+the handler through `CallableHandler`: a response passes through; null is
+204; a string is HTML; an array or object is JSON; other scalars are text; a
+non-callable is 500. A response to HEAD leaves without content; when the
+handler set no Content-Length and the content's size is known and not zero,
+it carries that size (RFC 9110 §8.6, §9.3.2).
 
 ## 11. Emitter
 
@@ -194,6 +205,9 @@ connected; a body it cannot read is sent as its string form.
 `ProblemDetailsMiddleware` catches every Throwable from the layers inside
 and answers it through `ProblemDetails`, which encodes the `Failure` that
 kariricode/exception builds (ADR-008, KaririCode Specification ADR-001).
+`encodeAs()` writes the same body and headers with a status the caller
+chooses, for one a category cannot name, such as the 405 of routing
+(ADR-011).
 
 | Category | Status | Extra header |
 |---|---|---|
@@ -260,3 +274,20 @@ against its state, and the settings, `Runtime` for a resource that failed.
 | HTTP_1764 | `InvalidBufferSizeException` | `InvalidConfigurationException` | Configuration | `belowOneByte()` |
 | HTTP_1765 | `InvalidVerifyDepthException` | `InvalidConfigurationException` | Configuration | `belowOne()` |
 | HTTP_1766 | `UnresolvableMiddlewareException` | `InvalidConfigurationException` | Configuration | `notPsr15()` |
+
+## 15. Trusted proxies
+
+`TrustedProxyMiddleware` takes the addresses and CIDR ranges of the proxies
+in front of the application (1763 for an entry that is neither) and reads
+the forwarded fields only when REMOTE_ADDR is one of them (ADR-012).
+`ForwardedHops` reads Forwarded (RFC 7239) or, with `legacyHeaders`,
+X-Forwarded-For and the first value of X-Forwarded-Proto, -Host and -Port;
+Forwarded wins. A field longer than 8 KiB, with more than 32 hops, a
+parameter out of the grammar or named twice in one element gives no hops.
+The chain is read from the right past every trusted address; the first
+untrusted hop is the client, and a node written as `unknown` or obfuscated
+stops the walk with an unknown client. The client's address is the
+`client_address` attribute (null when unknown; the peer's when nothing is
+forwarded); the scheme (http or https) and the host (a name, IPv4 or an
+IPv6 literal, port 1–65535) move the URI, and Host with it; when either
+moves, the port is the forwarded one or the scheme's default.
