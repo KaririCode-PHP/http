@@ -40,7 +40,7 @@ middleware and handler.
 
 - PHP ^8.4
 - [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.1
-- [kariricode/router](https://github.com/KaririCode-PHP/router) ^5.0
+- [kariricode/router](https://github.com/KaririCode-PHP/router) ^6.0
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0
 - [psr/http-factory](https://packagist.org/packages/psr/http-factory) ^1.1
 - [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
