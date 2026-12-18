@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace KaririCode\Http\Integration;
 
 use Closure;
+use KaririCode\Exception\Failure;
 use KaririCode\Http\Core\Handler\MiddlewareStep;
+use KaririCode\Http\Core\Message\HttpGrammar;
 use KaririCode\Http\Core\Message\Response;
 use KaririCode\Http\Core\Message\Stream;
+use KaririCode\Http\Core\Problem\ProblemDetails;
+use KaririCode\Http\Enum\StatusCode;
+use KaririCode\Http\Exception\InvalidHeaderValueException;
 use KaririCode\Http\Exception\UnresolvableMiddlewareException;
 use KaririCode\Router\Contract\Router;
 use KaririCode\Router\Exception\MethodNotAllowedException;
@@ -21,10 +26,15 @@ use Psr\Http\Server\RequestHandlerInterface;
 /**
  * A PSR-15 request handler backed by kariricode/router: it matches the
  * method and path, with the URI's host and scheme as the router's
- * MatchContext, answers 404 or 405 (with Allow) as JSON when nothing
- * matches, adds the route parameters and `_route` as request attributes,
- * and runs the global middleware, then the route's middleware, in front of
- * the route handler. The route's middleware names go through the
+ * MatchContext, adds the route parameters and `_route` as request
+ * attributes, and runs the global middleware, then the route's middleware,
+ * in front of the route handler. When nothing matches it answers as the
+ * rest of the pipeline does, with RFC 9457 problem details: 404, or 405
+ * with Allow; an OPTIONS request for a path with no OPTIONS route is
+ * answered 204 with Allow, and with Accept-Patch when the path takes PATCH
+ * and the handler is given the patch formats the application reads. A
+ * response to HEAD leaves the handler without content, its Content-Length
+ * the size GET would send. The route's middleware names go through the
  * resolver; a name that does not resolve to a PSR-15 middleware throws
  * instead of being skipped, so a guard such as authentication cannot drop
  * out of a route. A redirect result (the router's trailing-slash policy)
@@ -38,10 +48,11 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Preconditions: $resolver turns a route handler or a middleware name into
  * a callable or a MiddlewareInterface (a container lookup, typically). The
  * URI's host and scheme are the ones the request arrived on: a proxy that
- * rewrites them must be trusted before routes are bound to a host.
- * Global middleware runs only for matched routes: CORS preflights for paths
- * without an OPTIONS route belong in a MiddlewareDispatcher placed in front
- * of this handler.
+ * rewrites them must be trusted (TrustedProxyMiddleware) before routes are
+ * bound to a host. Global middleware runs only for matched routes: CORS
+ * preflights for paths without an OPTIONS route belong in a
+ * MiddlewareDispatcher placed in front of this handler. Each Accept-Patch
+ * entry is a media type the application reads as a patch document.
  *
  * Thread-safety: handle() keeps no state; pipe() changes the global queue.
  *
@@ -49,12 +60,14 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Example:
  *
- *     $handler = new RouterRequestHandler($routes, static fn(mixed $target): mixed => $container->get(...));
+ *     $handler = new RouterRequestHandler($routes, static fn(mixed $target): mixed => $container->get(...), acceptPatch: ['application/merge-patch+json']);
  *     $response = $handler->handle(ServerRequest::fromGlobals());
  *
  * References: kariricode/router Router, MatchContext and MatchResult
- * (router ADR-005, ADR-006); PSR-15; RFC 9110 §15.4.2 (301), §15.4.9
- * (308), §15.5.5 (404) and §15.5.6 (405, Allow); ADR-002.
+ * (router ADR-005, ADR-006); PSR-15; RFC 9110 §8.6 (Content-Length),
+ * §9.3.2 (HEAD), §9.3.7 (OPTIONS), §15.4.2 (301), §15.4.9 (308), §15.5.5
+ * (404) and §15.5.6 (405, Allow); RFC 5789 §3.1 (Accept-Patch); RFC 9457;
+ * ADR-002, ADR-011.
  *
  * @see https://www.rfc-editor.org/rfc/rfc9110#section-15.5.6
  *
@@ -66,12 +79,24 @@ final class RouterRequestHandler implements RequestHandlerInterface
     private array $globalMiddleware = [];
 
     /**
-     * @param Closure(mixed): mixed $resolver route handler or middleware name => callable or MiddlewareInterface
+     * @param Closure(mixed): mixed $resolver    route handler or middleware name => callable or MiddlewareInterface
+     * @param list<string>          $acceptPatch the media types of the patch documents the application reads, for Accept-Patch
+     * @param ProblemDetails        $problems    the encoder of the 404 and the 405
+     *
+     * @throws InvalidHeaderValueException 1701 for an Accept-Patch entry that is not field content
      */
     public function __construct(
         private readonly Router $router,
         private readonly Closure $resolver,
-    ) {}
+        private readonly array $acceptPatch = [],
+        private readonly ProblemDetails $problems = new ProblemDetails(),
+    ) {
+        foreach ($acceptPatch as $type) {
+            if (!HttpGrammar::isFieldValue($type) || str_contains($type, ',') || trim($type) === '') {
+                throw InvalidHeaderValueException::notFieldContent('Accept-Patch');
+            }
+        }
+    }
 
     public function pipe(MiddlewareInterface $middleware): self
     {
@@ -85,13 +110,16 @@ final class RouterRequestHandler implements RequestHandlerInterface
     {
         $uri = $request->getUri();
         $path = $uri->getPath();
+        $method = strtoupper($request->getMethod());
 
         try {
             $result = $this->router->match(method: $request->getMethod(), uri: $path === '' ? '/' : $path, context: new MatchContext($uri->getHost(), $uri->getScheme()));
-        } catch (RouteNotFoundException) {
-            return self::error(404, 'Not Found');
-        } catch (MethodNotAllowedException $e) {
-            return self::error(405, 'Method Not Allowed')->withHeader('Allow', implode(', ', $e->allowedMethods));
+        } catch (RouteNotFoundException $missing) {
+            return $this->problems->encodeAs(status: StatusCode::NotFound, failure: Failure::of($missing));
+        } catch (MethodNotAllowedException $refused) {
+            return $method === 'OPTIONS'
+                ? $this->options($refused->allowedMethods)
+                : $this->problems->encodeAs(status: StatusCode::MethodNotAllowed, failure: Failure::of($refused))->withHeader('Allow', self::allow($refused->allowedMethods));
         }
 
         if ($result->redirectTo !== null) {
@@ -106,8 +134,9 @@ final class RouterRequestHandler implements RequestHandlerInterface
         $handler = new CallableHandler(($this->resolver)($result->handler()));
         $middleware = [...$this->globalMiddleware, ...$this->resolveAll($result->middleware)];
         $response = (new MiddlewareStep($middleware, $handler))->handle($request);
+        $response = $result->isFallback ? $response->withStatus(404) : $response;
 
-        return $result->isFallback ? $response->withStatus(404) : $response;
+        return $method === 'HEAD' ? self::withoutContent($response) : $response;
     }
 
     /**
@@ -140,8 +169,34 @@ final class RouterRequestHandler implements RequestHandlerInterface
         return new Response($status, headers: ['Location' => $query === '' ? $path : $path . '?' . $query]);
     }
 
-    private static function error(int $status, string $message): ResponseInterface
+    /**
+     * 204 with what the path takes, OPTIONS included, and Accept-Patch when it takes PATCH (RFC 9110 §9.3.7, RFC 5789 §3.1).
+     *
+     * @param list<string> $allowed
+     */
+    private function options(array $allowed): ResponseInterface
     {
-        return new Response(statusCode: $status, headers: ['Content-Type' => 'application/json; charset=utf-8'], body: Stream::fromString(json_encode(['error' => $message, 'status' => $status], JSON_THROW_ON_ERROR)));
+        $response = new Response(204, headers: ['Allow' => self::allow($allowed)]);
+
+        return $this->acceptPatch !== [] && in_array('PATCH', $allowed, true) ? $response->withHeader('Accept-Patch', implode(', ', $this->acceptPatch)) : $response;
+    }
+
+    /**
+     * The methods the path takes, OPTIONS last unless it is there already: this handler answers it.
+     *
+     * @param list<string> $allowed
+     */
+    private static function allow(array $allowed): string
+    {
+        return implode(', ', in_array('OPTIONS', $allowed, true) ? $allowed : [...$allowed, 'OPTIONS']);
+    }
+
+    /** RFC 9110 §9.3.2 and §8.6: the headers GET would carry, no content, and the length GET would send when it is known. */
+    private static function withoutContent(ResponseInterface $response): ResponseInterface
+    {
+        $size = $response->getBody()->getSize();
+        $empty = $response->withBody(Stream::fromString(''));
+
+        return $size === null || $size === 0 || $response->hasHeader('Content-Length') ? $empty : $empty->withHeader('Content-Length', (string) $size);
     }
 }

@@ -6,6 +6,34 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.1.0] — 2026-12-18
+
+Routing answers as HTTP says, and the client a trusted proxy forwards
+(ADR-011, ADR-012).
+
+### Changed
+
+- `RouterRequestHandler` answers 404 and 405 as RFC 9457 problem details,
+  with the `detail` and `code` of the router's failure (`RO_5010`,
+  `RO_5011`), like every other failure of the pipeline; the bodies were
+  `{"error", "status"}` in `application/json`.
+- The Allow of a 405 lists OPTIONS, which the handler now answers.
+
+### Added
+
+- `RouterRequestHandler` answers an OPTIONS request for a path without an
+  OPTIONS route with 204 and Allow, and with Accept-Patch when the path takes
+  PATCH and `acceptPatch` names the patch formats (RFC 9110 §9.3.7, RFC 5789
+  §3.1). An Accept-Patch entry that is not field content is HTTP_1701.
+- A response to HEAD leaves `RouterRequestHandler` without content, with the
+  Content-Length GET would send when the size is known (RFC 9110 §8.6,
+  §9.3.2).
+- `ProblemDetails::encodeAs()`: the body and headers of `encode()` with a
+  status the caller chooses.
+- `TrustedProxyMiddleware`: the client's address (`client_address`), and the
+  scheme, host and port from Forwarded (RFC 7239) or, opt-in, from
+  X-Forwarded-*, read from the right and only from a trusted peer.
+
 ## [6.0.1] — 2026-12-18
 
 ### Changed
