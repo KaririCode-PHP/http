@@ -6,30 +6,35 @@ namespace KaririCode\Http\Tests\Unit\Core\Security;
 
 use KaririCode\Http\Core\Security\PeerVerifyMode;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PeerVerifyMode::class)]
 final class PeerVerifyModeTest extends TestCase
 {
-    public function testNoneDoesNotVerifyPeer(): void
+    #[Test]
+    public function noneDoesNotVerifyPeer(): void
     {
         self::assertFalse(PeerVerifyMode::None->verifyPeer());
         self::assertFalse(PeerVerifyMode::None->requireClientCert());
     }
 
-    public function testOptionalVerifiesPeerButDoesNotRequire(): void
+    #[Test]
+    public function optionalVerifiesPeerButDoesNotRequire(): void
     {
         self::assertTrue(PeerVerifyMode::Optional->verifyPeer());
         self::assertFalse(PeerVerifyMode::Optional->requireClientCert());
     }
 
-    public function testRequireVerifiesAndRequires(): void
+    #[Test]
+    public function requireVerifiesAndRequires(): void
     {
         self::assertTrue(PeerVerifyMode::Require->verifyPeer());
         self::assertTrue(PeerVerifyMode::Require->requireClientCert());
     }
 
-    public function testAllCasesExist(): void
+    #[Test]
+    public function allCasesExist(): void
     {
         $cases = PeerVerifyMode::cases();
 

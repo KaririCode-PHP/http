@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Core\Message;
 
-use KaririCode\Http\Exception\InvalidMessageException;
+use KaririCode\Http\Exception\InvalidParsedBodyException;
+use KaririCode\Http\Exception\InvalidUploadedFilesException;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
@@ -21,7 +22,7 @@ use Psr\Http\Message\UriInterface;
  * from the server (HTTPS, REQUEST_SCHEME), never from X-Forwarded-*
  * headers a client can set.
  *
- * ARFA 1.3: P1 (immutable; with*() returns a new request). Spec V4.3.3:
+ * ARFA 1.3: P1 (immutable; with*() returns a new request). Specification 4.8.1:
  * final PSR-7 message; the getX() methods are the PSR-7 contract.
  *
  * Preconditions: as Request; withUploadedFiles() takes a tree of
@@ -198,13 +199,13 @@ final class ServerRequest implements ServerRequestInterface
      *
      * @param mixed $data an array, an object or null
      *
-     * @psalm-suppress DocblockTypeContradiction
+     * @psalm-suppress DocblockTypeContradiction Psalm takes the docblock type of PSR-7 for a guarantee; the check guards callers without static analysis (E-077).
      */
     #[\Override]
     public function withParsedBody($data): static
     {
         if (!is_array($data) && !is_object($data) && $data !== null) {
-            throw InvalidMessageException::parsedBody();
+            throw InvalidParsedBodyException::notArrayObjectOrNull();
         }
 
         $new = clone $this;
@@ -267,7 +268,7 @@ final class ServerRequest implements ServerRequestInterface
         if (is_array($node)) {
             self::assertFileTree($node);
         } elseif (!$node instanceof UploadedFileInterface) {
-            throw InvalidMessageException::uploadedFiles();
+            throw InvalidUploadedFilesException::notATree();
         }
     }
 

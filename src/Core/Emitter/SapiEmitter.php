@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Http\Core\Emitter;
 
 use KaririCode\Http\Exception\EmitterException;
-use KaririCode\Http\Exception\InvalidConfigurationException;
+use KaririCode\Http\Exception\InvalidBufferSizeException;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -16,7 +16,7 @@ use Psr\Http\Message\ResponseInterface;
  * disconnects. Responses built by this package cannot carry a line break in
  * a header (ADR-005); PHP's header() refuses one as well.
  *
- * ARFA 1.3: P2 (terminal stage: response → client). Spec V4.3.3: final,
+ * ARFA 1.3: P2 (terminal stage: response → client). Specification 4.8.1: final,
  * stateless apart from its buffer size.
  *
  * Preconditions: nothing was sent before emit() (EmitterException 1750);
@@ -42,7 +42,7 @@ final class SapiEmitter
         private readonly int $bufferSize = 8192,
     ) {
         if ($bufferSize < 1) {
-            throw InvalidConfigurationException::bufferSize();
+            throw InvalidBufferSizeException::belowOneByte();
         }
     }
 

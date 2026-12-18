@@ -16,4 +16,15 @@ return [
         'infection/infection' => '0.35.5',
         'tomasvotruba/cognitive-complexity' => '1.2.0',
     ],
+    // §13.4, E-078: messages and middleware dispatch are on the request path,
+    // so their hot operations keep their instruction counts (ADR-010).
+    'performance' => [
+        'benchmarks' => [
+            'http-message' => ['script' => 'tools/quality/lane-message.php'],
+            'http-dispatch' => ['script' => 'tools/quality/lane-dispatch.php'],
+        ],
+        'modes' => ['opcache', 'jit'],
+        'tolerance' => 0.01,
+        'instruction_baseline' => 'tools/quality/devkit-instructions.json',
+    ],
 ];

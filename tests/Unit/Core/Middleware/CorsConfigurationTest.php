@@ -15,7 +15,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CorsConfiguration::class)]
 final class CorsConfigurationTest extends TestCase
 {
-    public function testDefaultValues(): void
+    #[Test]
+    public function defaultValues(): void
     {
         $config = new CorsConfiguration();
 
@@ -28,7 +29,8 @@ final class CorsConfigurationTest extends TestCase
         self::assertFalse($config->allowCredentials);
     }
 
-    public function testPermissiveFactory(): void
+    #[Test]
+    public function permissiveFactory(): void
     {
         $config = CorsConfiguration::permissive();
 
@@ -38,7 +40,8 @@ final class CorsConfigurationTest extends TestCase
         self::assertFalse($config->allowCredentials);
     }
 
-    public function testSingleOriginFactory(): void
+    #[Test]
+    public function singleOriginFactory(): void
     {
         $config = CorsConfiguration::singleOrigin('https://app.example.com');
 
@@ -47,14 +50,16 @@ final class CorsConfigurationTest extends TestCase
         self::assertFalse($config->isWildcardOrigin());
     }
 
-    public function testIsOriginAllowedWithWildcard(): void
+    #[Test]
+    public function isOriginAllowedWithWildcard(): void
     {
         $config = new CorsConfiguration(allowedOrigins: ['*']);
 
         self::assertTrue($config->isOriginAllowed('https://anything.example.com'));
     }
 
-    public function testIsOriginAllowedWithExplicitList(): void
+    #[Test]
+    public function isOriginAllowedWithExplicitList(): void
     {
         $config = new CorsConfiguration(allowedOrigins: ['https://a.com', 'https://b.com']);
 
@@ -63,7 +68,8 @@ final class CorsConfigurationTest extends TestCase
         self::assertFalse($config->isOriginAllowed('https://c.com'));
     }
 
-    public function testIsMethodAllowedIsCaseInsensitive(): void
+    #[Test]
+    public function isMethodAllowedIsCaseInsensitive(): void
     {
         $config = new CorsConfiguration(allowedMethods: ['GET', 'POST']);
 
@@ -72,7 +78,8 @@ final class CorsConfigurationTest extends TestCase
         self::assertFalse($config->isMethodAllowed('DELETE'));
     }
 
-    public function testWithAllowedOriginsReturnsNewInstance(): void
+    #[Test]
+    public function withAllowedOriginsReturnsNewInstance(): void
     {
         $original = new CorsConfiguration();
         $modified = $original->withAllowedOrigins(['https://new.com']);
@@ -82,7 +89,8 @@ final class CorsConfigurationTest extends TestCase
         self::assertSame(['https://new.com'], $modified->allowedOrigins);
     }
 
-    public function testWithAllowedMethodsReturnsNewInstance(): void
+    #[Test]
+    public function withAllowedMethodsReturnsNewInstance(): void
     {
         $original = new CorsConfiguration();
         $modified = $original->withAllowedMethods(['GET']);
@@ -91,7 +99,8 @@ final class CorsConfigurationTest extends TestCase
         self::assertSame(['GET'], $modified->allowedMethods);
     }
 
-    public function testWithAllowedHeadersReturnsNewInstance(): void
+    #[Test]
+    public function withAllowedHeadersReturnsNewInstance(): void
     {
         $original = new CorsConfiguration();
         $modified = $original->withAllowedHeaders(['X-Custom']);
@@ -99,7 +108,8 @@ final class CorsConfigurationTest extends TestCase
         self::assertSame(['X-Custom'], $modified->allowedHeaders);
     }
 
-    public function testWithExposedHeadersReturnsNewInstance(): void
+    #[Test]
+    public function withExposedHeadersReturnsNewInstance(): void
     {
         $original = new CorsConfiguration();
         $modified = $original->withExposedHeaders(['X-Request-Id']);
@@ -108,7 +118,8 @@ final class CorsConfigurationTest extends TestCase
         self::assertSame(['X-Request-Id'], $modified->exposedHeaders);
     }
 
-    public function testWithMaxAgeReturnsNewInstance(): void
+    #[Test]
+    public function withMaxAgeReturnsNewInstance(): void
     {
         $original = new CorsConfiguration();
         $modified = $original->withMaxAge(3600);
@@ -117,7 +128,8 @@ final class CorsConfigurationTest extends TestCase
         self::assertSame(3600, $modified->maxAge);
     }
 
-    public function testWithCredentialsReturnsNewInstance(): void
+    #[Test]
+    public function withCredentialsReturnsNewInstance(): void
     {
         $original = new CorsConfiguration(allowedOrigins: ['https://app.example.com']);
         $modified = $original->withCredentials(true);
@@ -127,7 +139,8 @@ final class CorsConfigurationTest extends TestCase
         self::assertFalse($modified->withCredentials(false)->allowCredentials);
     }
 
-    public function testWitherChaining(): void
+    #[Test]
+    public function witherChaining(): void
     {
         $config = (new CorsConfiguration())
             ->withAllowedOrigins(['https://app.com'])

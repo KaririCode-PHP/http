@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Exception;
 
-use KaririCode\Exception\RuntimeException;
+use KaririCode\Contract\Exception\ExceptionInterface;
+use KaririCode\Exception\CarriesErrorCode;
 
 /**
- * A stream operation failed: the stream was detached, it does not support
- * the operation (seek, read, write), the underlying call failed, or a
- * stream could not be opened. PSR-7 asks for \RuntimeException, which the
- * Runtime family base extends.
+ * A stream refused an operation: the calling code used it against its
+ * state (detached, not seekable, readable or writable; Configuration), or
+ * its resource failed (Runtime). PSR-7 asks for \RuntimeException here, so
+ * the base extends it and carries its code through CarriesErrorCode; each
+ * failure implements its own family (ADR-003, ADR-009).
  *
- * Preconditions: messages name the operation, never a path a client may
- * have chosen; openFailed() quotes the file name the application passed.
+ * Since 6.0.0 the base of the final failures StreamDetachedException,
+ * StreamNotReadableException, StreamNotSeekableException,
+ * StreamNotWritableException, StreamOpenFailedException,
+ * StreamOperationFailedException: each code is its own class (ADR-009),
+ * and a catch of this name keeps working.
+ *
+ * Preconditions: extended only by the final exceptions of this namespace.
  *
  * Thread-safety: an exception belongs to the call that threw it.
  *
@@ -22,46 +29,26 @@ use KaririCode\Exception\RuntimeException;
  * Example:
  *
  *     try {
- *         $body->seek(0);
+ *         $body->write($chunk);
  *     } catch (StreamException $e) {
- *         assert($e->errorCode === HttpCode::StreamNotSeekable || $e->errorCode === HttpCode::StreamOperationFailed);
+ *         $log->error($e->getMessage(), ['code' => $e->errorCode->value]);
  *     }
  *
- * References: PSR-7 StreamInterface; KaririCode Spec V4.3.3 §8.4; ADR-003.
+ * References: PSR-7; KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-009.
  *
- * @see https://www.php-fig.org/psr/psr-7/#34-psrhttpmessagestreaminterface
+ * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *
  * @api
  */
-final class StreamException extends RuntimeException
+abstract class StreamException extends \RuntimeException implements ExceptionInterface
 {
-    public static function detached(): self
-    {
-        return new self(HttpCode::StreamDetached, 'The stream is detached.');
+    use CarriesErrorCode {
+        CarriesErrorCode::__construct as private carry;
     }
 
-    public static function notSeekable(): self
+    /** The code is fixed by each final subclass, whose named constructors are the only way to build one. */
+    protected function __construct(HttpCode $errorCode, string $message)
     {
-        return new self(HttpCode::StreamNotSeekable, 'The stream is not seekable.');
-    }
-
-    public static function notReadable(): self
-    {
-        return new self(HttpCode::StreamNotReadable, 'The stream is not readable.');
-    }
-
-    public static function notWritable(): self
-    {
-        return new self(HttpCode::StreamNotWritable, 'The stream is not writable.');
-    }
-
-    public static function operationFailed(string $operation): self
-    {
-        return new self(HttpCode::StreamOperationFailed, sprintf('The stream operation %s failed.', self::quote($operation)));
-    }
-
-    public static function openFailed(string $filename): self
-    {
-        return new self(HttpCode::StreamOpenFailed, sprintf('The stream %s could not be opened.', self::quote($filename)));
+        $this->carry($errorCode, $message);
     }
 }

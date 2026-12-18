@@ -12,6 +12,7 @@ use KaririCode\Http\Core\Message\Stream;
 use KaririCode\Http\Core\Message\Uri;
 use KaririCode\Http\Enum\StatusCode;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Request::class)]
@@ -24,7 +25,8 @@ final class MessageTest extends TestCase
 {
     // ── Stream ───────────────────────────────────────────────────────────
 
-    public function testStreamFromString(): void
+    #[Test]
+    public function streamFromString(): void
     {
         $stream = Stream::fromString('Hello World');
 
@@ -35,14 +37,16 @@ final class MessageTest extends TestCase
         self::assertTrue($stream->isSeekable());
     }
 
-    public function testStreamEmpty(): void
+    #[Test]
+    public function streamEmpty(): void
     {
         $stream = Stream::empty();
 
         self::assertSame('', (string) $stream);
     }
 
-    public function testStreamReadWrite(): void
+    #[Test]
+    public function streamReadWrite(): void
     {
         $stream = Stream::empty();
         $stream->write('foo');
@@ -52,7 +56,8 @@ final class MessageTest extends TestCase
         self::assertSame('foobar', $stream->getContents());
     }
 
-    public function testStreamDetachInvalidatesOperations(): void
+    #[Test]
+    public function streamDetachInvalidatesOperations(): void
     {
         $stream = Stream::fromString('data');
         $resource = $stream->detach();
@@ -64,7 +69,8 @@ final class MessageTest extends TestCase
         $stream->read(1);
     }
 
-    public function testStreamTellAndSeek(): void
+    #[Test]
+    public function streamTellAndSeek(): void
     {
         $stream = Stream::fromString('abcdef');
         self::assertSame(0, $stream->tell());
@@ -76,7 +82,8 @@ final class MessageTest extends TestCase
 
     // ── Uri ──────────────────────────────────────────────────────────────
 
-    public function testUriParsing(): void
+    #[Test]
+    public function uriParsing(): void
     {
         $uri = new Uri('https://user:pw@example.com:8080/path?query=1#frag');
 
@@ -90,7 +97,8 @@ final class MessageTest extends TestCase
         self::assertSame('user:pw@example.com:8080', $uri->getAuthority());
     }
 
-    public function testUriDefaultPortOmitted(): void
+    #[Test]
+    public function uriDefaultPortOmitted(): void
     {
         $uri = new Uri('https://example.com:443/path');
 
@@ -98,7 +106,8 @@ final class MessageTest extends TestCase
         self::assertSame('example.com', $uri->getAuthority());
     }
 
-    public function testUriImmutability(): void
+    #[Test]
+    public function uriImmutability(): void
     {
         $original = new Uri('https://example.com/path');
         $modified = $original->withHost('other.com');
@@ -108,14 +117,16 @@ final class MessageTest extends TestCase
         self::assertNotSame($original, $modified);
     }
 
-    public function testUriToString(): void
+    #[Test]
+    public function uriToString(): void
     {
         $uri = new Uri('https://example.com:8080/path?q=1#f');
 
         self::assertSame('https://example.com:8080/path?q=1#f', (string) $uri);
     }
 
-    public function testUriEmptyConstructor(): void
+    #[Test]
+    public function uriEmptyConstructor(): void
     {
         $uri = new Uri();
 
@@ -124,7 +135,8 @@ final class MessageTest extends TestCase
         self::assertSame('', $uri->getHost());
     }
 
-    public function testUriWithMethods(): void
+    #[Test]
+    public function uriWithMethods(): void
     {
         $uri = (new Uri('http://example.com'))
             ->withScheme('https')
@@ -140,7 +152,8 @@ final class MessageTest extends TestCase
 
     // ── Request ──────────────────────────────────────────────────────────
 
-    public function testRequestDefaults(): void
+    #[Test]
+    public function requestDefaults(): void
     {
         $request = new Request();
 
@@ -149,7 +162,8 @@ final class MessageTest extends TestCase
         self::assertSame('1.1', $request->getProtocolVersion());
     }
 
-    public function testRequestWithMethodAndUri(): void
+    #[Test]
+    public function requestWithMethodAndUri(): void
     {
         $request = new Request('POST', 'https://api.example.com/users?page=1');
 
@@ -160,7 +174,8 @@ final class MessageTest extends TestCase
         self::assertSame('api.example.com', $request->getHeaderLine('Host'));
     }
 
-    public function testRequestImmutability(): void
+    #[Test]
+    public function requestImmutability(): void
     {
         $original = new Request('GET', '/users');
         $modified = $original->withMethod('POST');
@@ -169,7 +184,8 @@ final class MessageTest extends TestCase
         self::assertSame('POST', $modified->getMethod());
     }
 
-    public function testRequestHeaders(): void
+    #[Test]
+    public function requestHeaders(): void
     {
         $request = (new Request('GET', '/'))
             ->withHeader('Content-Type', 'application/json')
@@ -181,7 +197,8 @@ final class MessageTest extends TestCase
         self::assertTrue($request->hasHeader('content-type')); // case-insensitive
     }
 
-    public function testRequestBody(): void
+    #[Test]
+    public function requestBody(): void
     {
         $body = Stream::fromString('{"name":"test"}');
         $request = (new Request('POST', '/'))->withBody($body);
@@ -191,7 +208,8 @@ final class MessageTest extends TestCase
 
     // ── Response ─────────────────────────────────────────────────────────
 
-    public function testResponseDefaults(): void
+    #[Test]
+    public function responseDefaults(): void
     {
         $response = new Response();
 
@@ -199,7 +217,8 @@ final class MessageTest extends TestCase
         self::assertSame('OK', $response->getReasonPhrase());
     }
 
-    public function testResponseWithStatus(): void
+    #[Test]
+    public function responseWithStatus(): void
     {
         $response = new Response(404);
 
@@ -207,14 +226,16 @@ final class MessageTest extends TestCase
         self::assertSame('Not Found', $response->getReasonPhrase());
     }
 
-    public function testResponseCustomReasonPhrase(): void
+    #[Test]
+    public function responseCustomReasonPhrase(): void
     {
         $response = new Response(200, 'All Good');
 
         self::assertSame('All Good', $response->getReasonPhrase());
     }
 
-    public function testResponseImmutability(): void
+    #[Test]
+    public function responseImmutability(): void
     {
         $original = new Response(200);
         $modified = $original->withStatus(301);
@@ -224,7 +245,8 @@ final class MessageTest extends TestCase
         self::assertSame('Moved Permanently', $modified->getReasonPhrase());
     }
 
-    public function testResponseAutoReasonFromEnum(): void
+    #[Test]
+    public function responseAutoReasonFromEnum(): void
     {
         $response = new Response(418);
 
@@ -233,7 +255,8 @@ final class MessageTest extends TestCase
 
     // ── ServerRequest ────────────────────────────────────────────────────
 
-    public function testServerRequestDefaults(): void
+    #[Test]
+    public function serverRequestDefaults(): void
     {
         $request = new ServerRequest('GET', '/users');
 
@@ -245,7 +268,8 @@ final class MessageTest extends TestCase
         self::assertSame([], $request->getAttributes());
     }
 
-    public function testServerRequestAttributes(): void
+    #[Test]
+    public function serverRequestAttributes(): void
     {
         $request = (new ServerRequest('GET', '/users/42'))
             ->withAttribute('id', '42')
@@ -257,7 +281,8 @@ final class MessageTest extends TestCase
         self::assertSame('default', $request->getAttribute('missing', 'default'));
     }
 
-    public function testServerRequestWithoutAttribute(): void
+    #[Test]
+    public function serverRequestWithoutAttribute(): void
     {
         $request = (new ServerRequest('GET', '/'))
             ->withAttribute('foo', 'bar')
@@ -270,7 +295,8 @@ final class MessageTest extends TestCase
         self::assertSame('bar', $request->getAttribute('foo')); // original unchanged
     }
 
-    public function testServerRequestQueryAndCookieParams(): void
+    #[Test]
+    public function serverRequestQueryAndCookieParams(): void
     {
         $request = (new ServerRequest('GET', '/search'))
             ->withQueryParams(['q' => 'php', 'page' => '1'])
@@ -280,7 +306,8 @@ final class MessageTest extends TestCase
         self::assertSame(['session' => 'abc123'], $request->getCookieParams());
     }
 
-    public function testServerRequestParsedBody(): void
+    #[Test]
+    public function serverRequestParsedBody(): void
     {
         $request = (new ServerRequest('POST', '/users'))
             ->withParsedBody(['name' => 'Walmir', 'email' => 'w@k.org']);
@@ -290,7 +317,8 @@ final class MessageTest extends TestCase
 
     // ── StatusCode Enum ──────────────────────────────────────────────────
 
-    public function testStatusCodePureEnum(): void
+    #[Test]
+    public function statusCodePureEnum(): void
     {
         self::assertSame(200, StatusCode::Ok->code());
         self::assertSame('OK', StatusCode::Ok->reasonPhrase());
@@ -298,7 +326,8 @@ final class MessageTest extends TestCase
         self::assertFalse(StatusCode::Ok->isClientError());
     }
 
-    public function testStatusCodeCategories(): void
+    #[Test]
+    public function statusCodeCategories(): void
     {
         self::assertTrue(StatusCode::Continue->isInformational());
         self::assertTrue(StatusCode::Created->isSuccess());
@@ -307,7 +336,8 @@ final class MessageTest extends TestCase
         self::assertTrue(StatusCode::InternalServerError->isServerError());
     }
 
-    public function testStatusCodeTryFromCode(): void
+    #[Test]
+    public function statusCodeTryFromCode(): void
     {
         self::assertSame(StatusCode::NotFound, StatusCode::tryFromCode(404));
         self::assertNull(StatusCode::tryFromCode(999));

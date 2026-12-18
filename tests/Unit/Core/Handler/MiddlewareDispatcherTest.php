@@ -11,6 +11,7 @@ use KaririCode\Http\Core\Message\ServerRequest;
 use KaririCode\Http\Core\Message\Stream;
 use KaririCode\Http\Tests\Support\RecordingHandler;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -21,7 +22,8 @@ use Psr\Http\Server\RequestHandlerInterface;
 #[CoversClass(MiddlewareStep::class)]
 final class MiddlewareDispatcherTest extends TestCase
 {
-    public function testFallbackHandlerCalledWhenNoMiddleware(): void
+    #[Test]
+    public function fallbackHandlerCalledWhenNoMiddleware(): void
     {
         $fallback = $this->createHandler(new Response(200));
         $dispatcher = new MiddlewareDispatcher($fallback);
@@ -31,7 +33,8 @@ final class MiddlewareDispatcherTest extends TestCase
         self::assertSame(200, $response->getStatusCode());
     }
 
-    public function testSingleMiddlewareModifiesResponse(): void
+    #[Test]
+    public function singleMiddlewareModifiesResponse(): void
     {
         $fallback = $this->createHandler(new Response(200));
         $middleware = $this->createMiddleware(static function (ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface {
@@ -47,7 +50,8 @@ final class MiddlewareDispatcherTest extends TestCase
         self::assertSame('yes', $response->getHeaderLine('X-Added'));
     }
 
-    public function testMiddlewareExecutionOrder(): void
+    #[Test]
+    public function middlewareExecutionOrder(): void
     {
         $order = [];
 
@@ -79,7 +83,8 @@ final class MiddlewareDispatcherTest extends TestCase
         self::assertSame('2', $response->getHeaderLine('X-Second'));
     }
 
-    public function testMiddlewareCanShortCircuit(): void
+    #[Test]
+    public function middlewareCanShortCircuit(): void
     {
         $fallback = $this->createHandler(new Response(200));
         $blocker = $this->createMiddleware(static function (): ResponseInterface {
@@ -94,7 +99,8 @@ final class MiddlewareDispatcherTest extends TestCase
         self::assertSame(403, $response->getStatusCode());
     }
 
-    public function testMiddlewareCanModifyRequest(): void
+    #[Test]
+    public function middlewareCanModifyRequest(): void
     {
         $fallback = new RecordingHandler();
 
@@ -109,7 +115,8 @@ final class MiddlewareDispatcherTest extends TestCase
         self::assertSame('value', $fallback->last()->getAttribute('injected'));
     }
 
-    public function testPipeAllAddsMultipleMiddleware(): void
+    #[Test]
+    public function pipeAllAddsMultipleMiddleware(): void
     {
         $fallback = $this->createHandler(new Response(200));
 

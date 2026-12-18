@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Exception;
 
-use KaririCode\Exception\RuntimeException;
+use KaririCode\Exception\ConfigurationException;
 
 /**
- * The SAPI emitter cannot send the response: output started before the
- * status line and headers, so PHP can no longer send them.
+ * The SAPI emitter found output already sent, so the response headers can
+ * no longer be: code printed something before the response (E-076).
  *
- * Preconditions: the message names the file and line PHP reports, a server
- * location, through quote().
+ * One final class per failure (KaririCode Specification 4.8.1 §8.4,
+ * ADR-009): a kariricode/contract Configuration failure, code HTTP_1750
+ * (HttpCode::HeadersAlreadySent). Its private constructor fixes the code;
+ * each named constructor states one rule.
+ *
+ * Preconditions: built only by its named constructors; a message names
+ * the rule and never the rejected value, which may come from a client:
+ * that is typed data on the failure (E-047).
  *
  * Thread-safety: an exception belongs to the call that threw it.
  *
@@ -19,23 +25,36 @@ use KaririCode\Exception\RuntimeException;
  *
  * Example:
  *
- *     try {
- *         (new SapiEmitter())->emit($response);
- *     } catch (EmitterException) {
- *         // something echoed before the emitter ran
- *     }
+ *     echo 'debug';
+ *     (new SapiEmitter())->emit($response);   // EmitterException HTTP_1750
  *
- * References: PHP manual, headers_sent(); KaririCode Spec V4.3.3 §8.4;
- * ADR-003.
+ * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
+ * E-076; ADR-003, ADR-009.
  *
  * @see https://www.php.net/manual/en/function.headers-sent.php
+ * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *
  * @api
  */
-final class EmitterException extends RuntimeException
+final class EmitterException extends ConfigurationException
 {
-    public static function headersAlreadySent(string $file, int $line): self
+    /** The file where output started; not $file, which names the line that threw. */
+    public private(set) string $outputFile = '';
+
+    /** The line where output started. */
+    public private(set) int $outputLine = 0;
+
+    private function __construct(string $message)
     {
-        return new self(HttpCode::HeadersAlreadySent, sprintf('Output started at %s line %d, so the response headers cannot be sent.', self::quote($file), $line));
+        parent::__construct(errorCode: HttpCode::HeadersAlreadySent, message: $message);
+    }
+
+    public static function headersAlreadySent(string $outputFile, int $outputLine): self
+    {
+        $failure = new self('Output started at ' . self::quote($outputFile) . ' line ' . $outputLine . ', so the response headers cannot be sent.');
+        $failure->outputFile = $outputFile;
+        $failure->outputLine = $outputLine;
+
+        return $failure;
     }
 }

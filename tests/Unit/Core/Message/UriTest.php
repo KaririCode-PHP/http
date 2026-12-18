@@ -6,6 +6,7 @@ namespace KaririCode\Http\Tests\Unit\Core\Message;
 
 use KaririCode\Http\Core\Message\Uri;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Uri::class)]
@@ -13,7 +14,8 @@ final class UriTest extends TestCase
 {
     // ── Parsing ──────────────────────────────────────────────────────────
 
-    public function testParseFullUri(): void
+    #[Test]
+    public function parseFullUri(): void
     {
         $uri = new Uri('https://user:pw@example.com:8443/path?query=1#frag');
 
@@ -26,7 +28,8 @@ final class UriTest extends TestCase
         self::assertSame('frag', $uri->getFragment());
     }
 
-    public function testEmptyUri(): void
+    #[Test]
+    public function emptyUri(): void
     {
         $uri = new Uri('');
 
@@ -38,7 +41,8 @@ final class UriTest extends TestCase
         self::assertSame('', $uri->getFragment());
     }
 
-    public function testInvalidUriThrows(): void
+    #[Test]
+    public function invalidUriThrows(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         new Uri('http:///invalid');
@@ -46,26 +50,30 @@ final class UriTest extends TestCase
 
     // ── RFC 3986 §6.2.2 — Normalization ──────────────────────────────────
 
-    public function testSchemeIsLowercased(): void
+    #[Test]
+    public function schemeIsLowercased(): void
     {
         $uri = new Uri('HTTPS://example.com');
         self::assertSame('https', $uri->getScheme());
     }
 
-    public function testHostIsLowercased(): void
+    #[Test]
+    public function hostIsLowercased(): void
     {
         $uri = new Uri('http://EXAMPLE.COM');
         self::assertSame('example.com', $uri->getHost());
     }
 
-    public function testDefaultPortIsOmitted(): void
+    #[Test]
+    public function defaultPortIsOmitted(): void
     {
         $uri = new Uri('http://example.com:80');
         self::assertNull($uri->getPort());
         self::assertSame('example.com', $uri->getAuthority());
     }
 
-    public function testNonDefaultPortIsPreserved(): void
+    #[Test]
+    public function nonDefaultPortIsPreserved(): void
     {
         $uri = new Uri('http://example.com:8080');
         self::assertSame(8080, $uri->getPort());
@@ -73,19 +81,22 @@ final class UriTest extends TestCase
 
     // ── Authority ────────────────────────────────────────────────────────
 
-    public function testAuthorityWithUserInfo(): void
+    #[Test]
+    public function authorityWithUserInfo(): void
     {
         $uri = new Uri('http://user:pw@host.com');
         self::assertSame('user:pw@host.com', $uri->getAuthority());
     }
 
-    public function testAuthorityWithPort(): void
+    #[Test]
+    public function authorityWithPort(): void
     {
         $uri = new Uri('http://host.com:9090');
         self::assertSame('host.com:9090', $uri->getAuthority());
     }
 
-    public function testEmptyAuthority(): void
+    #[Test]
+    public function emptyAuthority(): void
     {
         $uri = new Uri('/relative/path');
         self::assertSame('', $uri->getAuthority());
@@ -93,7 +104,8 @@ final class UriTest extends TestCase
 
     // ── Immutability (with* methods) ─────────────────────────────────────
 
-    public function testWithSchemeReturnsNewInstance(): void
+    #[Test]
+    public function withSchemeReturnsNewInstance(): void
     {
         $uri = new Uri('http://example.com');
         $new = $uri->withScheme('https');
@@ -103,7 +115,8 @@ final class UriTest extends TestCase
         self::assertNotSame($uri, $new);
     }
 
-    public function testWithHostReturnsNewInstance(): void
+    #[Test]
+    public function withHostReturnsNewInstance(): void
     {
         $uri = new Uri('http://old.com');
         $new = $uri->withHost('new.com');
@@ -112,7 +125,8 @@ final class UriTest extends TestCase
         self::assertSame('new.com', $new->getHost());
     }
 
-    public function testWithPortReturnsNewInstance(): void
+    #[Test]
+    public function withPortReturnsNewInstance(): void
     {
         $uri = new Uri('http://example.com');
         $new = $uri->withPort(8080);
@@ -121,7 +135,8 @@ final class UriTest extends TestCase
         self::assertSame(8080, $new->getPort());
     }
 
-    public function testWithPortNull(): void
+    #[Test]
+    public function withPortNull(): void
     {
         $uri = new Uri('http://example.com:9090');
         $new = $uri->withPort(null);
@@ -129,7 +144,8 @@ final class UriTest extends TestCase
         self::assertNull($new->getPort());
     }
 
-    public function testWithPath(): void
+    #[Test]
+    public function withPath(): void
     {
         $uri = new Uri('http://example.com/old');
         $new = $uri->withPath('/new');
@@ -138,7 +154,8 @@ final class UriTest extends TestCase
         self::assertSame('/new', $new->getPath());
     }
 
-    public function testWithQuery(): void
+    #[Test]
+    public function withQuery(): void
     {
         $uri = new Uri('http://example.com?old=1');
         $new = $uri->withQuery('new=2');
@@ -147,7 +164,8 @@ final class UriTest extends TestCase
         self::assertSame('new=2', $new->getQuery());
     }
 
-    public function testWithFragment(): void
+    #[Test]
+    public function withFragment(): void
     {
         $uri = new Uri('http://example.com#old');
         $new = $uri->withFragment('new');
@@ -156,7 +174,8 @@ final class UriTest extends TestCase
         self::assertSame('new', $new->getFragment());
     }
 
-    public function testWithUserInfo(): void
+    #[Test]
+    public function withUserInfo(): void
     {
         $uri = new Uri('http://example.com');
         $new = $uri->withUserInfo('alice', 'secret');
@@ -167,25 +186,29 @@ final class UriTest extends TestCase
 
     // ── __toString ───────────────────────────────────────────────────────
 
-    public function testToStringFullUri(): void
+    #[Test]
+    public function toStringFullUri(): void
     {
         $uri = new Uri('https://user:pw@example.com:8443/path?q=1#f');
         self::assertSame('https://user:pw@example.com:8443/path?q=1#f', (string) $uri);
     }
 
-    public function testToStringRelativePath(): void
+    #[Test]
+    public function toStringRelativePath(): void
     {
         $uri = new Uri('/path/to/resource');
         self::assertSame('/path/to/resource', (string) $uri);
     }
 
-    public function testToStringQueryOnly(): void
+    #[Test]
+    public function toStringQueryOnly(): void
     {
         $uri = new Uri('http://example.com?key=val');
         self::assertSame('http://example.com?key=val', (string) $uri);
     }
 
-    public function testRoundTripPreservesUri(): void
+    #[Test]
+    public function roundTripPreservesUri(): void
     {
         $original = 'https://example.com:8080/api/v1?page=2&sort=name#results';
         $uri = new Uri($original);
@@ -194,14 +217,16 @@ final class UriTest extends TestCase
 
     // ── Edge Cases ───────────────────────────────────────────────────────
 
-    public function testPathOnlyUri(): void
+    #[Test]
+    public function pathOnlyUri(): void
     {
         $uri = new Uri('/');
         self::assertSame('/', $uri->getPath());
         self::assertSame('/', (string) $uri);
     }
 
-    public function testSchemeRemoval(): void
+    #[Test]
+    public function schemeRemoval(): void
     {
         $uri = new Uri('https://example.com');
         $new = $uri->withScheme('');

@@ -8,7 +8,7 @@ use Closure;
 use KaririCode\Http\Core\Handler\MiddlewareStep;
 use KaririCode\Http\Core\Message\Response;
 use KaririCode\Http\Core\Message\Stream;
-use KaririCode\Http\Exception\InvalidConfigurationException;
+use KaririCode\Http\Exception\UnresolvableMiddlewareException;
 use KaririCode\Router\Contract\Router;
 use KaririCode\Router\Exception\MethodNotAllowedException;
 use KaririCode\Router\Exception\RouteNotFoundException;
@@ -33,7 +33,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  * answers 404.
  *
  * ARFA 1.3: P2 (route → middleware → handler) and P4 (routing stays in the
- * router). Spec V4.3.3: final; pipe() is for bootstrap.
+ * router). Specification 4.8.1: final; pipe() is for bootstrap.
  *
  * Preconditions: $resolver turns a route handler or a middleware name into
  * a callable or a MiddlewareInterface (a container lookup, typically). The
@@ -128,7 +128,7 @@ final class RouterRequestHandler implements RequestHandlerInterface
 
     private static function middleware(mixed $resolved, string $name): MiddlewareInterface
     {
-        return $resolved instanceof MiddlewareInterface ? $resolved : throw InvalidConfigurationException::unresolvableMiddleware($name);
+        return $resolved instanceof MiddlewareInterface ? $resolved : throw UnresolvableMiddlewareException::notPsr15($name);
     }
 
     /** 301 for GET and HEAD, 308 for the rest, which keeps the method and the body; the query string is kept. */

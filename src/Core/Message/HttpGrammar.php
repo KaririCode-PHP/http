@@ -11,7 +11,7 @@ namespace KaririCode\Http\Core\Message;
  * end a header line early, so no header, status line or request line built
  * from it can carry text of its own.
  *
- * ARFA 1.3: P1 (pure functions over immutable strings). Spec V4.3.3:
+ * ARFA 1.3: P1 (pure functions over immutable strings). Specification 4.8.1:
  * stateless predicates, final.
  *
  * Preconditions: none; every function accepts any string.

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Core\Security;
 
-use KaririCode\Http\Exception\InvalidConfigurationException;
+use KaririCode\Http\Exception\InvalidTrustedProxyException;
+use KaririCode\Http\Exception\InvalidVerifyDepthException;
 
 /**
  * TLS settings for a server and its client-certificate policy: the
@@ -15,8 +16,8 @@ use KaririCode\Http\Exception\InvalidConfigurationException;
  * TLS variables of the web server count (SSL_CLIENT_*), which a client
  * cannot set (ADR-007).
  *
- * ARFA 1.3: P1 (immutable; with*() returns a new configuration). Spec
- * V4.3.3: final readonly Value Object, validated on construction.
+ * ARFA 1.3: P1 (immutable; with*() returns a new configuration). Specification
+ * 4.8.1: final readonly Value Object, validated on construction.
  *
  * Preconditions: $verifyDepth ≥ 1 (InvalidConfigurationException 1765);
  * each trusted proxy is an IPv4 or IPv6 address or CIDR range (1763).
@@ -61,12 +62,12 @@ final readonly class TlsConfiguration
         public array $trustedProxies = [],
     ) {
         if ($verifyDepth < 1) {
-            throw InvalidConfigurationException::verifyDepth();
+            throw InvalidVerifyDepthException::belowOne();
         }
 
         foreach ($trustedProxies as $proxy) {
             if (NetworkRange::parse($proxy) === null) {
-                throw InvalidConfigurationException::trustedProxy($proxy);
+                throw InvalidTrustedProxyException::malformed($proxy);
             }
         }
     }

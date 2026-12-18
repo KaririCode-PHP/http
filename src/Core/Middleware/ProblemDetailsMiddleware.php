@@ -21,7 +21,7 @@ use Throwable;
  * (KaririCode Specification ADR-001).
  *
  * ARFA 1.3: P4 (the protocol layer's try/catch of §4.3.2, which encodes
- * what the core could not handle). Spec V4.3.3: final, immutable.
+ * what the core could not handle). Specification 4.8.1: final, immutable.
  *
  * Preconditions: placed outermost, so it also answers what other
  * middleware throws. The report closure receives each fault of the
@@ -42,7 +42,7 @@ use Throwable;
  *         correlate: static fn(ServerRequestInterface $request): ?string => $request->getAttribute('traceId'),
  *     ));
  *
- * References: RFC 9457; KaririCode Specification ADR-001; Spec V4.3.3
+ * References: RFC 9457; KaririCode Specification ADR-001; Specification 4.8.1
  * §23.6 (generic message and correlation ID); OWASP ASVS 5.0 V16.5.1;
  * CWE-209; PSR-3 §1.3 (the exception key); ADR-008.
  *

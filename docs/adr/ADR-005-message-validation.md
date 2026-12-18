@@ -1,6 +1,6 @@
 # ADR-005 — Message Validation: Nothing Reaches the Wire That Could Split It
 
-**Status:** Accepted
+**Status:** Accepted; amended in 6.0.0 (ADR-009)
 **Date:** 2026-11-27
 
 ## Context
@@ -85,3 +85,11 @@ and strict where it would change meaning:
   §2.1, §3.
 - CWE-113 (HTTP response splitting); OWASP HTTP Headers Cheat Sheet.
 - PSR-7 §1.2 and §3.5.
+
+## Amendment — 6.0.0 (2026-12-18)
+
+The rules and their codes stay. Each code now has its own final class on the
+abstract base `InvalidMessageException` or `InvalidUriException`, both still
+`\InvalidArgumentException` (ADR-009). The rules of the grammar a request
+carries (1700–1704, 1720–1723) are `Protocol` failures; the rules on what the
+application passes (1705–1712) are `Configuration` failures.

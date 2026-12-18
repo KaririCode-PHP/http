@@ -1,6 +1,6 @@
 # ADR-003 — Exception Families and the Code Block 1700–1799
 
-**Status:** Accepted
+**Status:** Accepted; amended by ADR-009 (6.0.0)
 **Date:** 2026-11-27
 
 ## Context
@@ -73,3 +73,13 @@ be reported as `\InvalidArgumentException`, failed stream operations as
   `CarriesErrorCode` trait.
 - PSR-7 §1.5 and the interface docblocks (`@throws`).
 - https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
+
+## Amendment — 6.0.0 (2026-12-18)
+
+ADR-009 replaces the six classes of this record with one final class per
+code, on five abstract bases that keep the 5.x names and the SPL types PSR-7
+asks for, and moves each failure to the family of who fixes it: the grammar
+of a request is `Protocol`, what the calling code passed or a setting is
+`Configuration`, a resource that failed is `Runtime`. The block, the prefix
+and every code keep their values. A refused CORS origin, trusted proxy or
+file mode is now typed data, not text of the message.

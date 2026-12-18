@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Core\Message;
 
-use KaririCode\Http\Exception\InvalidMessageException;
+use KaririCode\Http\Exception\InvalidHeaderNameException;
+use KaririCode\Http\Exception\InvalidHeaderValueException;
+use KaririCode\Http\Exception\InvalidProtocolVersionException;
 use Psr\Http\Message\StreamInterface;
 
 /**
@@ -16,7 +18,7 @@ use Psr\Http\Message\StreamInterface;
  * a response or request built here cannot be split. Leading and trailing
  * spaces and tabs are trimmed, as the field-value grammar asks.
  *
- * ARFA 1.3: P1 (every with*() returns a new message). Spec V4.3.3: trait
+ * ARFA 1.3: P1 (every with*() returns a new message). Specification 4.8.1: trait
  * shared by Request, ServerRequest and Response.
  *
  * Preconditions: the using class calls initializeMessage() from its
@@ -57,7 +59,7 @@ trait MessageState
     public function withProtocolVersion(string $version): static
     {
         if (!HttpGrammar::isProtocolVersion($version)) {
-            throw InvalidMessageException::protocolVersion();
+            throw InvalidProtocolVersionException::malformed();
         }
 
         $new = clone $this;
@@ -145,7 +147,7 @@ trait MessageState
     private function initializeMessage(string $protocolVersion, array $headers, ?StreamInterface $body): void
     {
         if (!HttpGrammar::isProtocolVersion($protocolVersion)) {
-            throw InvalidMessageException::protocolVersion();
+            throw InvalidProtocolVersionException::malformed();
         }
 
         $this->protocolVersion = $protocolVersion;
@@ -196,12 +198,12 @@ trait MessageState
     private static function headerValues(string $name, mixed $value): array
     {
         if (!HttpGrammar::isToken($name)) {
-            throw InvalidMessageException::headerName();
+            throw InvalidHeaderNameException::notAToken();
         }
 
         $values = self::acceptableValues($value);
 
-        return $values ?? throw InvalidMessageException::headerValue($name);
+        return $values ?? throw InvalidHeaderValueException::notFieldContent($name);
     }
 
     /**

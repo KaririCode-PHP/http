@@ -4,20 +4,25 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Exception;
 
-use KaririCode\Exception\ConfigurationException;
+use KaririCode\Contract\Exception\Configuration;
+use KaririCode\Exception\CarriesErrorCode;
 
 /**
- * A middleware, emitter or TLS setting cannot be used safely or at all:
- * CORS that would let any origin read credentialed responses, an origin
- * that is not scheme://host[:port], a negative max-age, a trusted proxy
- * that is not an IP address or CIDR range, a buffer size or verify depth
- * below 1, a route middleware that does not resolve to a PSR-15
- * middleware. These are wiring errors, found when the object is built or
- * the route first runs; none is skipped, so a middleware that guards a
- * route cannot drop out silently.
+ * A setting of the package is refused: CORS, trusted proxies, the emitter
+ * buffer, TLS, a route middleware. A Configuration failure: only a change
+ * of the configuration fixes it. Like ConfigurationException of
+ * kariricode/exception it extends \InvalidArgumentException, and it
+ * carries its code through CarriesErrorCode so that its failures stay
+ * within two levels of inheritance (§18; ADR-006, ADR-007, ADR-009).
  *
- * Preconditions: messages name the setting; origin() and trustedProxy()
- * quote the configured value, which comes from the application.
+ * Since 6.0.0 the base of the final failures
+ * CorsWildcardWithCredentialsException, InvalidBufferSizeException,
+ * InvalidCorsOriginException, InvalidTrustedProxyException,
+ * InvalidVerifyDepthException, NegativeMaxAgeException,
+ * UnresolvableMiddlewareException: each code is its own class (ADR-009),
+ * and a catch of this name keeps working.
+ *
+ * Preconditions: extended only by the final exceptions of this namespace.
  *
  * Thread-safety: an exception belongs to the call that threw it.
  *
@@ -25,49 +30,27 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     CorsConfiguration::permissive()->withCredentials();  // throws, 1760
+ *     try {
+ *         $cors = new CorsConfiguration(allowedOrigins: $origins);
+ *     } catch (InvalidConfigurationException $e) {
+ *         $log->critical($e->getMessage());
+ *     }
  *
- * References: Fetch Standard §3.2.5 (CORS protocol and credentials);
- * KaririCode Spec V4.3.3 §8.4; ADR-003, ADR-006.
+ * References: PSR-7; KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-009.
  *
- * @see https://fetch.spec.whatwg.org/#cors-protocol-and-credentials
+ * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *
  * @api
  */
-final class InvalidConfigurationException extends ConfigurationException
+abstract class InvalidConfigurationException extends \InvalidArgumentException implements Configuration
 {
-    public static function corsWildcardWithCredentials(): self
-    {
-        return new self(HttpCode::CorsWildcardWithCredentials, 'CORS with credentials needs explicit origins; "*" would let any site read credentialed responses.');
+    use CarriesErrorCode {
+        CarriesErrorCode::__construct as private carry;
     }
 
-    public static function corsOrigin(string $origin): self
+    /** The code is fixed by each final subclass, whose named constructors are the only way to build one. */
+    protected function __construct(HttpCode $errorCode, string $message)
     {
-        return new self(HttpCode::InvalidCorsOrigin, sprintf('The CORS origin %s is not "*" or scheme://host[:port].', self::quote($origin)));
-    }
-
-    public static function negativeMaxAge(): self
-    {
-        return new self(HttpCode::NegativeMaxAge, 'The CORS max-age must be zero or more seconds.');
-    }
-
-    public static function trustedProxy(string $proxy): self
-    {
-        return new self(HttpCode::InvalidTrustedProxy, sprintf('The trusted proxy %s is not an IP address or a CIDR range.', self::quote($proxy)));
-    }
-
-    public static function bufferSize(): self
-    {
-        return new self(HttpCode::InvalidBufferSize, 'The emitter buffer size must be at least 1 byte.');
-    }
-
-    public static function verifyDepth(): self
-    {
-        return new self(HttpCode::InvalidVerifyDepth, 'The certificate verify depth must be at least 1.');
-    }
-
-    public static function unresolvableMiddleware(string $definition): self
-    {
-        return new self(HttpCode::UnresolvableMiddleware, sprintf('The route middleware %s does not resolve to a PSR-15 middleware.', self::quote($definition)));
+        $this->carry($errorCode, $message);
     }
 }

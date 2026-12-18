@@ -7,6 +7,7 @@ namespace KaririCode\Http\Tests\Unit\Core\Message;
 use KaririCode\Http\Core\Message\Stream;
 use KaririCode\Http\Core\Message\UploadedFile;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(UploadedFile::class)]
@@ -44,31 +45,36 @@ final class UploadedFileTest extends TestCase
 
     // ── Getters ──────────────────────────────────────────────────────────
 
-    public function testGetSize(): void
+    #[Test]
+    public function getSize(): void
     {
         $file = $this->createUploadedFile('hello');
         self::assertSame(5, $file->getSize());
     }
 
-    public function testGetError(): void
+    #[Test]
+    public function getError(): void
     {
         $file = $this->createUploadedFile(error: UPLOAD_ERR_OK);
         self::assertSame(UPLOAD_ERR_OK, $file->getError());
     }
 
-    public function testGetClientFilename(): void
+    #[Test]
+    public function getClientFilename(): void
     {
         $file = $this->createUploadedFile(clientFilename: 'photo.jpg');
         self::assertSame('photo.jpg', $file->getClientFilename());
     }
 
-    public function testGetClientMediaType(): void
+    #[Test]
+    public function getClientMediaType(): void
     {
         $file = $this->createUploadedFile(clientMediaType: 'image/jpeg');
         self::assertSame('image/jpeg', $file->getClientMediaType());
     }
 
-    public function testNullClientFilename(): void
+    #[Test]
+    public function nullClientFilename(): void
     {
         $file = $this->createUploadedFile(clientFilename: null);
         self::assertNull($file->getClientFilename());
@@ -76,7 +82,8 @@ final class UploadedFileTest extends TestCase
 
     // ── getStream ────────────────────────────────────────────────────────
 
-    public function testGetStream(): void
+    #[Test]
+    public function getStream(): void
     {
         $file = $this->createUploadedFile('stream data');
         $stream = $file->getStream();
@@ -84,7 +91,8 @@ final class UploadedFileTest extends TestCase
         self::assertInstanceOf(\Psr\Http\Message\StreamInterface::class, $stream);
     }
 
-    public function testGetStreamThrowsOnError(): void
+    #[Test]
+    public function getStreamThrowsOnError(): void
     {
         $stream = new Stream(fopen('php://memory', 'r+'));
         $file = new UploadedFile($stream, 0, UPLOAD_ERR_INI_SIZE);
@@ -95,7 +103,8 @@ final class UploadedFileTest extends TestCase
 
     // ── moveTo ───────────────────────────────────────────────────────────
 
-    public function testMoveTo(): void
+    #[Test]
+    public function moveTo(): void
     {
         $file = $this->createUploadedFile('move me');
         $target = $this->tmpDir . '/moved.txt';
@@ -106,7 +115,8 @@ final class UploadedFileTest extends TestCase
         self::assertSame('move me', file_get_contents($target));
     }
 
-    public function testMoveToThrowsOnSecondMove(): void
+    #[Test]
+    public function moveToThrowsOnSecondMove(): void
     {
         $file = $this->createUploadedFile('once only');
         $file->moveTo($this->tmpDir . '/first.txt');
@@ -115,7 +125,8 @@ final class UploadedFileTest extends TestCase
         $file->moveTo($this->tmpDir . '/second.txt');
     }
 
-    public function testMoveToThrowsOnError(): void
+    #[Test]
+    public function moveToThrowsOnError(): void
     {
         $stream = new Stream(fopen('php://memory', 'r+'));
         $file = new UploadedFile($stream, 0, UPLOAD_ERR_NO_FILE);
@@ -124,7 +135,8 @@ final class UploadedFileTest extends TestCase
         $file->moveTo($this->tmpDir . '/nope.txt');
     }
 
-    public function testMoveToThrowsOnEmptyPath(): void
+    #[Test]
+    public function moveToThrowsOnEmptyPath(): void
     {
         $file = $this->createUploadedFile('data');
 
@@ -132,7 +144,8 @@ final class UploadedFileTest extends TestCase
         $file->moveTo('');
     }
 
-    public function testGetStreamThrowsAfterMove(): void
+    #[Test]
+    public function getStreamThrowsAfterMove(): void
     {
         $file = $this->createUploadedFile('data');
         $file->moveTo($this->tmpDir . '/moved.txt');

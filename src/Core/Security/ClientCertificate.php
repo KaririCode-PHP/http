@@ -17,7 +17,7 @@ use KaririCode\Http\Core\Message\Silently;
  * write (OpenSSL "Nov 27 12:00:00 2027 GMT", ISO 8601), never as relative
  * expressions such as "now"; an unknown date stays null.
  *
- * ARFA 1.3: P1 (immutable). Spec V4.3.3: final readonly Value Object.
+ * ARFA 1.3: P1 (immutable). Specification 4.8.1: final readonly Value Object.
  *
  * Preconditions: the certificate was verified by the TLS layer; this
  * object does not verify signatures. commonName() and organization() read

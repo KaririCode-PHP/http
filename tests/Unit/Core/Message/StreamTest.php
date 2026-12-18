@@ -6,6 +6,7 @@ namespace KaririCode\Http\Tests\Unit\Core\Message;
 
 use KaririCode\Http\Core\Message\Stream;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Stream::class)]
@@ -25,13 +26,15 @@ final class StreamTest extends TestCase
 
     // ── Constructor ──────────────────────────────────────────────────────
 
-    public function testConstructorRejectsNonResource(): void
+    #[Test]
+    public function constructorRejectsNonResource(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         new Stream('not a resource');
     }
 
-    public function testConstructorAcceptsStream(): void
+    #[Test]
+    public function constructorAcceptsStream(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -42,7 +45,8 @@ final class StreamTest extends TestCase
 
     // ── Read / Write ─────────────────────────────────────────────────────
 
-    public function testWriteAndRead(): void
+    #[Test]
+    public function writeAndRead(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -54,7 +58,8 @@ final class StreamTest extends TestCase
         self::assertSame('Hello World', $stream->read(11));
     }
 
-    public function testGetContents(): void
+    #[Test]
+    public function getContents(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -64,7 +69,8 @@ final class StreamTest extends TestCase
         self::assertSame('test data', $stream->getContents());
     }
 
-    public function testToString(): void
+    #[Test]
+    public function checksToString(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -75,7 +81,8 @@ final class StreamTest extends TestCase
 
     // ── Size ─────────────────────────────────────────────────────────────
 
-    public function testGetSize(): void
+    #[Test]
+    public function getSize(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -84,7 +91,8 @@ final class StreamTest extends TestCase
         self::assertSame(5, $stream->getSize());
     }
 
-    public function testGetSizeReturnsNullForDetachedStream(): void
+    #[Test]
+    public function getSizeReturnsNullForDetachedStream(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -95,7 +103,8 @@ final class StreamTest extends TestCase
 
     // ── Position ─────────────────────────────────────────────────────────
 
-    public function testTellReturnsCurrentPosition(): void
+    #[Test]
+    public function tellReturnsCurrentPosition(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -104,7 +113,8 @@ final class StreamTest extends TestCase
         self::assertSame(3, $stream->tell());
     }
 
-    public function testSeek(): void
+    #[Test]
+    public function seek(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -115,7 +125,8 @@ final class StreamTest extends TestCase
         self::assertSame('llo', $stream->getContents());
     }
 
-    public function testRewind(): void
+    #[Test]
+    public function rewind(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -125,7 +136,8 @@ final class StreamTest extends TestCase
         self::assertSame(0, $stream->tell());
     }
 
-    public function testEof(): void
+    #[Test]
+    public function eof(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -139,7 +151,8 @@ final class StreamTest extends TestCase
 
     // ── Capabilities ─────────────────────────────────────────────────────
 
-    public function testReadOnlyStream(): void
+    #[Test]
+    public function readOnlyStream(): void
     {
         file_put_contents($this->tmpFile, 'readonly');
         $resource = fopen($this->tmpFile, 'r');
@@ -149,7 +162,8 @@ final class StreamTest extends TestCase
         self::assertFalse($stream->isWritable());
     }
 
-    public function testWriteOnlyStream(): void
+    #[Test]
+    public function writeOnlyStream(): void
     {
         $resource = fopen($this->tmpFile, 'w');
         $stream = new Stream($resource);
@@ -158,7 +172,8 @@ final class StreamTest extends TestCase
         self::assertTrue($stream->isWritable());
     }
 
-    public function testSeekableStream(): void
+    #[Test]
+    public function seekableStream(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -168,7 +183,8 @@ final class StreamTest extends TestCase
 
     // ── Detach / Close ───────────────────────────────────────────────────
 
-    public function testDetachReturnsResourceAndNullsInternal(): void
+    #[Test]
+    public function detachReturnsResourceAndNullsInternal(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -178,7 +194,8 @@ final class StreamTest extends TestCase
         self::assertNull($stream->detach());
     }
 
-    public function testDetachedStreamIsNotReadable(): void
+    #[Test]
+    public function detachedStreamIsNotReadable(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -189,7 +206,8 @@ final class StreamTest extends TestCase
         self::assertFalse($stream->isSeekable());
     }
 
-    public function testCloseReleasesResource(): void
+    #[Test]
+    public function closeReleasesResource(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -199,7 +217,8 @@ final class StreamTest extends TestCase
         self::assertSame('', (string) $stream);
     }
 
-    public function testReadAfterDetachThrows(): void
+    #[Test]
+    public function readAfterDetachThrows(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -212,7 +231,8 @@ final class StreamTest extends TestCase
 
     // ── Metadata ─────────────────────────────────────────────────────────
 
-    public function testGetMetadataReturnsArray(): void
+    #[Test]
+    public function getMetadataReturnsArray(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -222,7 +242,8 @@ final class StreamTest extends TestCase
         self::assertArrayHasKey('mode', $meta);
     }
 
-    public function testGetMetadataWithKey(): void
+    #[Test]
+    public function getMetadataWithKey(): void
     {
         $resource = fopen(__FILE__, 'r');
         $stream = new Stream($resource);
@@ -231,7 +252,8 @@ final class StreamTest extends TestCase
         self::assertSame(__FILE__, $stream->getMetadata('uri'));
     }
 
-    public function testGetMetadataUnknownKeyReturnsNull(): void
+    #[Test]
+    public function getMetadataUnknownKeyReturnsNull(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);
@@ -239,7 +261,8 @@ final class StreamTest extends TestCase
         self::assertNull($stream->getMetadata('nonexistent'));
     }
 
-    public function testToStringReturnsEmptyAfterDetach(): void
+    #[Test]
+    public function toStringReturnsEmptyAfterDetach(): void
     {
         $resource = fopen('php://memory', 'r+');
         $stream = new Stream($resource);

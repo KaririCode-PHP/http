@@ -29,7 +29,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  * the validity period is checked against the injected clock when the dates
  * are known. Refusals are 403 with a JSON body.
  *
- * ARFA 1.3: P2 (a gate in front of the application). Spec V4.3.3: final,
+ * ARFA 1.3: P2 (a gate in front of the application). Specification 4.8.1: final,
  * stateless apart from its policy and clock.
  *
  * Preconditions: TLS terminates at the web server, which verifies the chain

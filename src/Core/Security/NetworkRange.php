@@ -11,7 +11,7 @@ namespace KaririCode\Http\Core\Security;
  * on the packed bytes (inet_pton), so "010.0.0.1" or a mapped IPv6 form
  * cannot pass for a listed address by spelling.
  *
- * ARFA 1.3: P1 (immutable). Spec V4.3.3: final readonly Value Object.
+ * ARFA 1.3: P1 (immutable). Specification 4.8.1: final readonly Value Object.
  *
  * Preconditions: none; parse() returns null for anything it cannot read.
  *

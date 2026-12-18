@@ -76,7 +76,7 @@
                 "version": "5.0",
                 "level": 1
             },
-            "spec": "4.6.0",
+            "spec": "4.8.1",
             "error-code-range": "HTTP 1700–1799"
         },
         "branch-alias": {
@@ -91,6 +91,7 @@
         "psalm": "kcode run psalm --no-cache",
         "complexity": "kcode complexity src tools/complexity-baseline.json",
         "perf-audit": "kcode perf:audit",
+        "perf-cachegrind": "kcode --no-docker perf:cachegrind",
         "mutation": "kcode run infection --threads=max --no-progress --show-mutations",
         "security": [
             "@composer validate --strict",
@@ -115,8 +116,9 @@
         "test": "All suites (unit, conformance)",
         "phpstan": "PHPStan at level max",
         "psalm": "Psalm at errorLevel 1",
-        "complexity": "Spec V4.3.3 §13 budgets: cyclomatic, nesting, parameters",
+        "complexity": "Specification 4.8.1 §13 budgets: cyclomatic, nesting, parameters",
         "perf-audit": "Spec §13.3: loops whose cost grows with the square of their array",
+        "perf-cachegrind": "Spec §13.4: instruction counts of the lanes http-message and http-dispatch (needs Valgrind)",
         "mutation": "Infection, MSI and covered MSI >= 80",
         "security": "composer audit of the runtime and the toolchain, and a secret scan",
         "sbom": "CycloneDX 1.5 SBOM from composer.lock",

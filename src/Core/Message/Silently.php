@@ -8,9 +8,9 @@ namespace KaririCode\Http\Core\Message;
  * Runs a filesystem or output call with PHP's warnings silenced, so the
  * caller acts on the call's return value (false) and throws a coded
  * exception instead of leaving a warning in the log; the `@` operator is not
- * used (Spec V4.3.3 §29.2).
+ * used (Specification 4.8.1 §29.2).
  *
- * ARFA 1.3: P2 (wraps one I/O step). Spec V4.3.3: stateless, final.
+ * ARFA 1.3: P2 (wraps one I/O step). Specification 4.8.1: stateless, final.
  *
  * Preconditions: the closure reports failure through its return value.
  *
@@ -23,10 +23,10 @@ namespace KaririCode\Http\Core\Message;
  *
  *     $resource = Silently::run(static fn(): mixed => fopen($path, 'r'));
  *     if ($resource === false) {
- *         throw StreamException::openFailed($path);
+ *         throw StreamOpenFailedException::notOpened($path);
  *     }
  *
- * References: PHP manual, set_error_handler(); KaririCode Spec V4.3.3
+ * References: PHP manual, set_error_handler(); KaririCode Specification 4.8.1
  * §29.2.
  *
  * @see https://www.php.net/manual/en/function.set-error-handler.php

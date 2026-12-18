@@ -13,7 +13,7 @@ namespace KaririCode\Http\Enum;
  * an external contract the registry fixes (errata E-003): tryFrom() and
  * tryFromCode() find a status without a lookup table kept in static state.
  *
- * ARFA 1.3: P1 (immutable cases). Spec V4.3.3: backed enum with a
+ * ARFA 1.3: P1 (immutable cases). Specification 4.8.1: backed enum with a
  * documented external contract (E-003).
  *
  * Preconditions: none.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Integration;
 
-use KaririCode\Http\Exception\InvalidMessageException;
+use KaririCode\Http\Exception\UnsupportedRequestException;
 use KaririCode\Router\Contract\RequestNormalizer;
 use KaririCode\Router\Core\NormalizedRequest;
 use Psr\Http\Message\ServerRequestInterface;
@@ -16,8 +16,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * router's contract asks and as it stores the methods of its routes; an
  * empty path is "/".
  *
- * ARFA 1.3: P4 (protocol agnosticism: the router knows no PSR-7). Spec
- * V4.3.3: final, stateless; the `object` parameters are the router's
+ * ARFA 1.3: P4 (protocol agnosticism: the router knows no PSR-7). Specification
+ * 4.8.1: final, stateless; the `object` parameters are the router's
  * accepted deviation (kariricode/router ADR-002).
  *
  * Preconditions: normalize() is called for a request canNormalize()
@@ -51,7 +51,7 @@ final class HttpNormalizer implements RequestNormalizer
     public function normalize(object $request): NormalizedRequest
     {
         if (!$request instanceof ServerRequestInterface) {
-            throw InvalidMessageException::notAServerRequest();
+            throw UnsupportedRequestException::notAServerRequest();
         }
 
         $path = $request->getUri()->getPath();

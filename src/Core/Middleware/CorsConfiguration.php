@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Core\Middleware;
 
-use KaririCode\Http\Exception\InvalidConfigurationException;
+use KaririCode\Http\Exception\CorsWildcardWithCredentialsException;
+use KaririCode\Http\Exception\InvalidCorsOriginException;
+use KaririCode\Http\Exception\NegativeMaxAgeException;
 
 /**
  * The CORS policy CorsMiddleware applies: allowed origins, methods and
@@ -16,7 +18,7 @@ use KaririCode\Http\Exception\InvalidConfigurationException;
  * scheme://host[:port]; "null" is refused too, since sandboxed documents
  * and redirects send it.
  *
- * ARFA 1.3: P1 (immutable; with*() returns a new policy). Spec V4.3.3:
+ * ARFA 1.3: P1 (immutable; with*() returns a new policy). Specification 4.8.1:
  * final readonly Value Object, validated on construction.
  *
  * Preconditions: "*" stands alone and never with $allowCredentials;
@@ -60,16 +62,16 @@ final readonly class CorsConfiguration
     ) {
         foreach ($allowedOrigins as $origin) {
             if (($origin !== '*' || count($allowedOrigins) !== 1) && preg_match(self::ORIGIN, $origin) !== 1) {
-                throw InvalidConfigurationException::corsOrigin($origin);
+                throw InvalidCorsOriginException::malformed($origin);
             }
         }
 
         if ($allowCredentials && in_array('*', $allowedOrigins, true)) {
-            throw InvalidConfigurationException::corsWildcardWithCredentials();
+            throw CorsWildcardWithCredentialsException::withCredentials();
         }
 
         if ($maxAge < 0) {
-            throw InvalidConfigurationException::negativeMaxAge();
+            throw NegativeMaxAgeException::belowZero();
         }
     }
 

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Core\Message;
 
-use KaririCode\Http\Exception\InvalidUriException;
+use KaririCode\Http\Exception\InvalidHostException;
+use KaririCode\Http\Exception\InvalidPortException;
+use KaririCode\Http\Exception\InvalidSchemeException;
+use KaririCode\Http\Exception\UnparsableUriException;
 use Psr\Http\Message\UriInterface;
 
 /**
@@ -17,7 +20,7 @@ use Psr\Http\Message\UriInterface;
  * encoding an existing escape twice. A with*() call replaces one component
  * and keeps the others as they are; nothing is parsed again.
  *
- * ARFA 1.3: P1 (immutable; with*() returns a new URI). Spec V4.3.3: final
+ * ARFA 1.3: P1 (immutable; with*() returns a new URI). Specification 4.8.1: final
  * PSR-7 value object; the getX() methods and __toString() are the PSR-7
  * contract.
  *
@@ -78,7 +81,7 @@ final class Uri implements UriInterface
         $parts = parse_url($uri);
 
         if ($parts === false) {
-            throw InvalidUriException::unparsable();
+            throw UnparsableUriException::notAUri();
         }
 
         $parts += ['scheme' => '', 'user' => '', 'pass' => null, 'host' => '', 'port' => null, 'path' => '', 'query' => '', 'fragment' => ''];
@@ -237,7 +240,7 @@ final class Uri implements UriInterface
     {
         $scheme = strtolower($scheme);
 
-        return preg_match(self::SCHEME, $scheme) === 1 ? $scheme : throw InvalidUriException::scheme();
+        return preg_match(self::SCHEME, $scheme) === 1 ? $scheme : throw InvalidSchemeException::malformed();
     }
 
     private static function userInfo(string $user, ?string $password): string
@@ -251,12 +254,12 @@ final class Uri implements UriInterface
     {
         $host = strtolower($host);
 
-        return preg_match(self::HOST, $host) === 1 ? $host : throw InvalidUriException::host();
+        return preg_match(self::HOST, $host) === 1 ? $host : throw InvalidHostException::malformed();
     }
 
     private static function port(?int $port): ?int
     {
-        return $port === null || ($port >= 0 && $port <= 65535) ? $port : throw InvalidUriException::port();
+        return $port === null || ($port >= 0 && $port <= 65535) ? $port : throw InvalidPortException::outOfRange();
     }
 
     /**

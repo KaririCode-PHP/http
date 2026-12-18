@@ -8,6 +8,7 @@ use KaririCode\Http\Core\Factory\HttpFactory;
 use KaririCode\Http\Core\Message\Response;
 use KaririCode\Http\Core\Message\Stream;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Stream::class)]
@@ -15,7 +16,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(HttpFactory::class)]
 final class DeferredStreamTest extends TestCase
 {
-    public function testWholeReadsAndDetachPreserveCursorAndEof(): void
+    #[Test]
+    public function wholeReadsAndDetachPreserveCursorAndEof(): void
     {
         foreach (['', "a\x00b", str_repeat('x', 65536), str_repeat('z', 65537)] as $data) {
             $stream = Stream::fromString($data);
@@ -42,7 +44,8 @@ final class DeferredStreamTest extends TestCase
         }
     }
 
-    public function testWritesBeforeAndAfterWholeReads(): void
+    #[Test]
+    public function writesBeforeAndAfterWholeReads(): void
     {
         $stream = (new HttpFactory())->createStream('abc');
         self::assertSame(1, $stream->write('x'));
@@ -56,7 +59,8 @@ final class DeferredStreamTest extends TestCase
         self::assertSame('abcd', (string) $stream);
     }
 
-    public function testMetadataAndClose(): void
+    #[Test]
+    public function metadataAndClose(): void
     {
         $stream = Stream::fromString('abc');
         self::assertSame('php://temp', $stream->getMetadata('uri'));
@@ -70,7 +74,8 @@ final class DeferredStreamTest extends TestCase
         self::assertFalse($stream->isReadable());
     }
 
-    public function testClonesShareTheOriginalBodyUntilExplicitReplacement(): void
+    #[Test]
+    public function clonesShareTheOriginalBodyUntilExplicitReplacement(): void
     {
         $original = new Response();
         $copy = $original->withHeader('X-Key', 'a')->withStatus(201);
