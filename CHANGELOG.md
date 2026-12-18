@@ -6,6 +6,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.0.1] — 2026-12-18
+
+### Changed
+
+- Requires kariricode/router ^6.0, the release of the router that follows
+  KaririCode Specification 4.8.1. The package reads only `Router`, `RouteRegistry`, `RouteEntry`, `MatchResult`, `MatchContext`, `TrailingSlashPolicy`, the normalizer contract and the two failures `RouterRequestHandler` answers with 404 and 405, `RouteNotFoundException` and `MethodNotAllowedException` with its `$allowedMethods`, which 6.0 keeps as
+  they were, so its behaviour does not change; the lock moves to
+  kariricode/router 6.0.0 and kariricode/exception 2.2.1.
+
 ## [6.0.0] — 2026-12-18
 
 Conformance with KaririCode Specification 4.8.1: one final class per
@@ -231,5 +240,7 @@ before publication; the fixes below were found on the way.
   registry tests, SBOM, ADR-001 to ADR-007, SPEC-001, the quality report and
   the security policy.
 
-[Unreleased]: https://github.com/KaririCode-PHP/http/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/http/compare/v6.0.1...HEAD
+[6.0.1]: https://github.com/KaririCode-PHP/http/compare/v6.0.0...v6.0.1
+[6.0.0]: https://github.com/KaririCode-PHP/http/compare/v4.0.0...v6.0.0
 [4.0.0]: https://github.com/KaririCode-PHP/http/releases/tag/v4.0.0

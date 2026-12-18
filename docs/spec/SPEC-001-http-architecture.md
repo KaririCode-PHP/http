@@ -13,7 +13,7 @@ message validates what it holds, so no value can split the wire format
 SAPI (or a runtime that builds PSR-7 requests) does.
 
 Dependencies: `kariricode/exception` ^2.0.2 (family bases, code table),
-`kariricode/router` ^5.0 (imported only by `src/Integration`), and the PSR
+`kariricode/router` ^6.0 (imported only by `src/Integration`), and the PSR
 interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 `psr/http-server-handler` ^1.0, `psr/http-server-middleware` ^1.0,
 `psr/clock` ^1.0. ext-openssl is suggested for certificate fingerprints.
