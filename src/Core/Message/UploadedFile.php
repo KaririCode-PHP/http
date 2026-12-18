@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Core\Message;
 
-use KaririCode\Http\Exception\InvalidMessageException;
-use KaririCode\Http\Exception\StreamException;
-use KaririCode\Http\Exception\UploadedFileException;
+use KaririCode\Http\Exception\InvalidTargetPathException;
+use KaririCode\Http\Exception\InvalidUploadedFilesException;
+use KaririCode\Http\Exception\StreamOpenFailedException;
+use KaririCode\Http\Exception\UploadAlreadyMovedException;
+use KaririCode\Http\Exception\UploadErrorException;
+use KaririCode\Http\Exception\UploadMoveFailedException;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
 
@@ -20,8 +23,8 @@ use Psr\Http\Message\UploadedFileInterface;
  * leaving a truncated file. The client's file name and media type are
  * kept as given: they are client data, never a path to write to.
  *
- * ARFA 1.3: P1 (state changes only from "not moved" to "moved"). Spec
- * V4.3.3: final PSR-7 value object; the getX() methods are the PSR-7
+ * ARFA 1.3: P1 (state changes only from "not moved" to "moved"). Specification
+ * 4.8.1: final PSR-7 value object; the getX() methods are the PSR-7
  * contract.
  *
  * Preconditions: $error is one of PHP's UPLOAD_ERR_* values; moveTo() needs
@@ -90,7 +93,7 @@ final class UploadedFile implements UploadedFileInterface
         $source = $this->source;
         $resource = Silently::run(static fn(): mixed => fopen($source, 'r'));
 
-        return is_resource($resource) ? new Stream($resource) : throw StreamException::openFailed('uploaded file');
+        return is_resource($resource) ? new Stream($resource) : throw StreamOpenFailedException::notOpened('uploaded file');
     }
 
     #[\Override]
@@ -99,7 +102,7 @@ final class UploadedFile implements UploadedFileInterface
         $this->assertMovable();
 
         if ($targetPath === '' || str_contains($targetPath, "\0")) {
-            throw InvalidMessageException::targetPath();
+            throw InvalidTargetPathException::emptyOrNul();
         }
 
         $moved = $this->source instanceof StreamInterface
@@ -107,7 +110,7 @@ final class UploadedFile implements UploadedFileInterface
             : self::moveTemporaryFile($this->source, $targetPath);
 
         if (!$moved) {
-            throw UploadedFileException::moveFailed();
+            throw UploadMoveFailedException::notMoved();
         }
 
         $this->moved = true;
@@ -146,7 +149,7 @@ final class UploadedFile implements UploadedFileInterface
             $value instanceof UploadedFileInterface => $value,
             is_array($value) && isset($value['tmp_name']) => self::fromSpec($value),
             is_array($value) => self::treeFromGlobals($value),
-            default => throw InvalidMessageException::uploadedFiles(),
+            default => throw InvalidUploadedFilesException::notATree(),
         };
     }
 
@@ -191,11 +194,11 @@ final class UploadedFile implements UploadedFileInterface
     private function assertMovable(): void
     {
         if ($this->error !== UPLOAD_ERR_OK) {
-            throw UploadedFileException::uploadError($this->error);
+            throw UploadErrorException::failed($this->error);
         }
 
         if ($this->moved) {
-            throw UploadedFileException::alreadyMoved();
+            throw UploadAlreadyMovedException::movedBefore();
         }
     }
 

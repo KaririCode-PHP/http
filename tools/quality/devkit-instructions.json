@@ -1,0 +1,22 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.28",
+    "lanes": {
+        "http-dispatch/jit": {
+            "instructions": 56188594,
+            "ratio": null
+        },
+        "http-dispatch/opcache": {
+            "instructions": 71625242,
+            "ratio": null
+        },
+        "http-message/jit": {
+            "instructions": 144784790,
+            "ratio": null
+        },
+        "http-message/opcache": {
+            "instructions": 193372345,
+            "ratio": null
+        }
+    }
+}

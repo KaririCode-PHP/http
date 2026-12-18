@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Exception;
 
-use KaririCode\Exception\RuntimeException;
+use KaririCode\Contract\Exception\ExceptionInterface;
+use KaririCode\Exception\CarriesErrorCode;
 
 /**
- * An uploaded file cannot be read or moved: PHP reported an upload error,
- * the file was already moved, or the move itself failed. PSR-7 asks for
- * \RuntimeException, which the Runtime family base extends.
+ * An uploaded file refused getStream() or moveTo(): PHP reported the
+ * upload failed or the file was moved already (Configuration: getError()
+ * and a single moveTo() avoid both), or the filesystem refused the move
+ * (Runtime). PSR-7 asks for \RuntimeException here, so the base extends it
+ * and carries its code through CarriesErrorCode (ADR-003, ADR-009).
  *
- * Preconditions: messages never repeat the client's file name or the
- * target path; uploadError() names PHP's UPLOAD_ERR_* constant.
+ * Since 6.0.0 the base of the final failures UploadAlreadyMovedException,
+ * UploadErrorException, UploadMoveFailedException: each code is its own
+ * class (ADR-009), and a catch of this name keeps working.
+ *
+ * Preconditions: extended only by the final exceptions of this namespace.
  *
  * Thread-safety: an exception belongs to the call that threw it.
  *
@@ -21,42 +27,26 @@ use KaririCode\Exception\RuntimeException;
  * Example:
  *
  *     try {
- *         $file->moveTo($storage . '/' . bin2hex(random_bytes(16)));
+ *         $upload->moveTo($target);
  *     } catch (UploadedFileException $e) {
- *         // HttpCode::UploadError: the client's upload was incomplete
+ *         $log->error($e->getMessage(), ['code' => $e->errorCode->value]);
  *     }
  *
- * References: PSR-7 UploadedFileInterface; PHP manual, file upload error
- * messages; KaririCode Spec V4.3.3 §8.4; ADR-003.
+ * References: PSR-7; KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-009.
  *
- * @see https://www.php.net/manual/en/features.file-upload.errors.php
+ * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *
  * @api
  */
-final class UploadedFileException extends RuntimeException
+abstract class UploadedFileException extends \RuntimeException implements ExceptionInterface
 {
-    private const array UPLOAD_ERRORS = [
-        UPLOAD_ERR_INI_SIZE => 'UPLOAD_ERR_INI_SIZE',
-        UPLOAD_ERR_FORM_SIZE => 'UPLOAD_ERR_FORM_SIZE',
-        UPLOAD_ERR_PARTIAL => 'UPLOAD_ERR_PARTIAL',
-        UPLOAD_ERR_NO_FILE => 'UPLOAD_ERR_NO_FILE',
-        UPLOAD_ERR_NO_TMP_DIR => 'UPLOAD_ERR_NO_TMP_DIR',
-        UPLOAD_ERR_CANT_WRITE => 'UPLOAD_ERR_CANT_WRITE',
-        UPLOAD_ERR_EXTENSION => 'UPLOAD_ERR_EXTENSION',
-    ];
-
-    public static function uploadError(int $error): self
-    {
-        return new self(HttpCode::UploadError, sprintf('The upload failed with %s.', self::UPLOAD_ERRORS[$error] ?? 'an unknown error'));
+    use CarriesErrorCode {
+        CarriesErrorCode::__construct as private carry;
     }
 
-    public static function alreadyMoved(): self
+    /** The code is fixed by each final subclass, whose named constructors are the only way to build one. */
+    protected function __construct(HttpCode $errorCode, string $message)
     {
-        return new self(HttpCode::UploadAlreadyMoved, 'The uploaded file was already moved.');
-    }
-
-    public static function moveFailed(): self
-    {
-        return new self(HttpCode::UploadMoveFailed, 'The uploaded file could not be moved to the target path.');
+        $this->carry($errorCode, $message);
     }
 }

@@ -6,6 +6,44 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.0.0] — 2026-12-18
+
+Conformance with KaririCode Specification 4.8.1: one final class per
+failure, one named constructor per rule, a family that says who fixes the
+failure, and instruction lanes for the request path (ADR-009, ADR-010).
+
+### Changed
+
+- **Breaking:** each `HttpCode` case has its own final class, whose private
+  constructor fixes the code: 34 classes and 38 named constructors, such as
+  `InvalidHeaderNameException::notAToken()` and
+  `StreamOperationFailedException::readFailed()`. `InvalidMessageException`,
+  `InvalidUriException`, `StreamException`, `UploadedFileException` and
+  `InvalidConfigurationException` become abstract bases that keep the SPL
+  types PSR-7 asks for, so a `catch` of them keeps working; their static
+  factories are gone, and the README maps each code to its class.
+- **Breaking:** the grammar a request carries (HTTP_1700–1704, 1720–1723) is
+  `Protocol`, not `Validation`, so `ProblemDetails` answers it with 400, not
+  422. What the calling code passed against PSR-7 (HTTP_1705–1712), a stream
+  or an upload used against its state (HTTP_1730–1733, 1740, 1741) and output
+  sent before the emitter (HTTP_1750) are `Configuration`. `EmitterException`
+  now extends kariricode/exception's `ConfigurationException`.
+- **Breaking:** a refused CORS origin, trusted proxy or file mode is typed data
+  (`$origin`, `$proxy`, `$mode`), no longer text of the message (E-047);
+  `EmitterException` keeps where output started in `$outputFile` and
+  `$outputLine`.
+- The inline override of `src/` names the tool limitation it works around
+  (E-077).
+- Tests carry `#[Test]` and no `test` prefix (§19.8); `ExceptionShapeTest`,
+  `TestNamesTest` and `NamedConstructorsTest` check §8.4, §19.8 and the code,
+  family, message and data of every named constructor.
+
+### Added
+
+- The lanes `http-message` and `http-dispatch` (`composer perf-cachegrind`,
+  §13.4, E-078) with their instruction baseline.
+- Devkit 1.9.0 in CI, pinned by its SHA-256.
+
 ## [5.0.0] — 2026-12-16
 
 The folders of `src/` follow the project structure of the KaririCode

@@ -17,7 +17,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  * handler it receives.
  *
  * ARFA 1.3: P2 (reactive flow: the request through the queue, the response
- * back out). Spec V4.3.3: final; the queue grows only through pipe().
+ * back out). Specification 4.8.1: final; the queue grows only through pipe().
  *
  * Preconditions: middleware is piped before handle() runs.
  *

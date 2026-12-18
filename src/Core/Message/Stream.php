@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Core\Message;
 
-use KaririCode\Http\Exception\InvalidMessageException;
+use KaririCode\Http\Exception\InvalidStreamResourceException;
+use KaririCode\Http\Exception\StreamDetachedException;
 use KaririCode\Http\Exception\StreamException;
+use KaririCode\Http\Exception\StreamNotReadableException;
+use KaririCode\Http\Exception\StreamNotSeekableException;
+use KaririCode\Http\Exception\StreamNotWritableException;
+use KaririCode\Http\Exception\StreamOpenFailedException;
+use KaririCode\Http\Exception\StreamOperationFailedException;
 use Psr\Http\Message\StreamInterface;
 
 /**
@@ -15,7 +21,7 @@ use Psr\Http\Message\StreamInterface;
  * so every mode PHP accepts is classified, "rw" (read-only) included. The stream owns its resource: close(),
  * and the destructor, close it; detach() hands it back to the caller.
  *
- * ARFA 1.3: P2 (the byte stage of a message). Spec V4.3.3: final PSR-7
+ * ARFA 1.3: P2 (the byte stage of a message). Specification 4.8.1: final PSR-7
  * adapter; the getX() methods and __toString() are the PSR-7 contract.
  *
  * Preconditions: pass an open stream resource or omit it for an empty stream
@@ -73,7 +79,7 @@ final class Stream implements StreamInterface
         }
 
         if (!is_resource($resource) || get_resource_type($resource) !== 'stream') {
-            throw InvalidMessageException::notAStreamResource();
+            throw InvalidStreamResourceException::notAnOpenStream();
         }
 
         $meta = stream_get_meta_data($resource);
@@ -187,7 +193,7 @@ final class Stream implements StreamInterface
 
         $position = ftell($this->attached());
 
-        return $position === false ? throw StreamException::operationFailed('tell') : $position;
+        return $position === false ? throw StreamOperationFailedException::tellFailed() : $position;
     }
 
     #[\Override]
@@ -212,11 +218,11 @@ final class Stream implements StreamInterface
         $resource = $this->attached();
 
         if (!$this->seekable) {
-            throw StreamException::notSeekable();
+            throw StreamNotSeekableException::cannotSeek();
         }
 
         if (fseek($resource, $offset, $whence) === -1) {
-            throw StreamException::operationFailed('seek');
+            throw StreamOperationFailedException::seekFailed();
         }
     }
 
@@ -244,13 +250,13 @@ final class Stream implements StreamInterface
         $resource = $this->attached();
 
         if (!$this->writable) {
-            throw StreamException::notWritable();
+            throw StreamNotWritableException::cannotWrite();
         }
 
         $this->size = null;
         $written = Silently::run(static fn(): int|false => fwrite($resource, $string));
 
-        return $written === false ? throw StreamException::operationFailed('write') : $written;
+        return $written === false ? throw StreamOperationFailedException::writeFailed() : $written;
     }
 
     #[\Override]
@@ -266,11 +272,11 @@ final class Stream implements StreamInterface
         $resource = $this->attached();
 
         if (!$this->readable) {
-            throw StreamException::notReadable();
+            throw StreamNotReadableException::cannotRead();
         }
 
         if ($length < 0) {
-            throw StreamException::operationFailed('read');
+            throw StreamOperationFailedException::readFailed();
         }
 
         if ($length === 0) {
@@ -279,7 +285,7 @@ final class Stream implements StreamInterface
 
         $data = Silently::run(static fn(): string|false => fread($resource, $length));
 
-        return $data === false ? throw StreamException::operationFailed('read') : $data;
+        return $data === false ? throw StreamOperationFailedException::readFailed() : $data;
     }
 
     #[\Override]
@@ -295,12 +301,12 @@ final class Stream implements StreamInterface
         $resource = $this->attached();
 
         if (!$this->readable) {
-            throw StreamException::notReadable();
+            throw StreamNotReadableException::cannotRead();
         }
 
         $contents = stream_get_contents($resource);
 
-        return $contents === false ? throw StreamException::operationFailed('getContents') : $contents;
+        return $contents === false ? throw StreamOperationFailedException::contentsUnreadable() : $contents;
     }
 
     #[\Override]
@@ -325,13 +331,13 @@ final class Stream implements StreamInterface
         $resource = fopen('php://temp', 'r+');
 
         if ($resource === false) {
-            throw StreamException::openFailed('php://temp');
+            throw StreamOpenFailedException::notOpened('php://temp');
         }
 
         if ($content !== '' && Silently::run(static fn(): int|false => fwrite($resource, $content)) !== strlen($content)) {
             fclose($resource);
 
-            throw StreamException::operationFailed('write');
+            throw StreamOperationFailedException::writeFailed();
         }
 
         if ($this->consumed) {
@@ -354,6 +360,6 @@ final class Stream implements StreamInterface
             $this->materialize();
         }
 
-        return $this->resource ?? throw StreamException::detached();
+        return $this->resource ?? throw StreamDetachedException::afterDetach();
     }
 }

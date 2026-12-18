@@ -22,7 +22,7 @@ use Psr\Http\Message\ResponseInterface;
  * challenge, which RFC 9110 requires.
  *
  * ARFA 1.3: P4 (the HTTP encoding of a protocol-neutral failure, §7.2 and
- * step 13). Spec V4.3.3: final, immutable.
+ * step 13). Specification 4.8.1: final, immutable.
  *
  * Preconditions: the challenge is a valid WWW-Authenticate value; debug is
  * false in production builds (Spec §23.6), since it adds the cause's class

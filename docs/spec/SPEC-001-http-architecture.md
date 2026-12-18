@@ -1,6 +1,6 @@
 # SPEC-001 — kariricode/http Architecture
 
-**Version:** 4.1.0 · **Spec:** KaririCode V4.3.3 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Version:** 6.0.0 · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
 **Date:** 2026-12-07 (4.0.0 of 2026-11-27; first written 2026-03-03)
 
 ## 1. Scope
@@ -53,12 +53,12 @@ interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 | `Core\Emitter\SapiEmitter` | final | status line, headers and body through the SAPI (§11) |
 | `Enum\StatusCode` | backed enum | registered statuses, phrases, classes |
 | `Exception\HttpCode` | enum, `ErrorCode` | codes 1700–1799, prefix HTTP (ADR-003) |
-| `Exception\InvalidMessageException` | final, Validation, `\InvalidArgumentException` | 1700–1712 |
-| `Exception\InvalidUriException` | final, Validation, `\InvalidArgumentException` | 1720–1723 |
-| `Exception\StreamException` | final, Runtime | 1730–1735 |
-| `Exception\UploadedFileException` | final, Runtime | 1740–1742 |
-| `Exception\EmitterException` | final, Runtime | 1750 |
-| `Exception\InvalidConfigurationException` | final, Configuration | 1760–1766 |
+| `Exception\InvalidMessageException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode` | the base of 1700–1712 (ADR-009) |
+| `Exception\InvalidUriException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode` | the base of 1720–1723 |
+| `Exception\StreamException` | abstract, `\RuntimeException`, `CarriesErrorCode` | the base of 1730–1735 |
+| `Exception\UploadedFileException` | abstract, `\RuntimeException`, `CarriesErrorCode` | the base of 1740–1742 |
+| `Exception\InvalidConfigurationException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode`, Configuration | the base of 1760–1766 |
+| `Exception\…Exception` | 34 final classes, one per code, each in one family | the failures; §14 lists them |
 
 ## 3. Messages
 
@@ -215,3 +215,48 @@ members `code`, `errors` (`detail`, `pointer`, `code` per field error) and
 when the encoder is built with `debug: true`. Faults of the server are
 reported through the middleware's closure and never show their message or
 code.
+
+## 14. Failures
+
+One final class per code (Specification 4.8.1 §8.4, ADR-009). Its private
+constructor fixes the code, each named constructor states one rule, and the
+family says who fixes it: `Protocol` for the grammar a request carries,
+`Configuration` for what the calling code passed, a stream or an upload used
+against its state, and the settings, `Runtime` for a resource that failed.
+
+| Code | Exception | Base | Family | Named constructors |
+|---|---|---|---|---|
+| HTTP_1700 | `InvalidHeaderNameException` | `InvalidMessageException` | Protocol | `notAToken()` |
+| HTTP_1701 | `InvalidHeaderValueException` | `InvalidMessageException` | Protocol | `notFieldContent()` |
+| HTTP_1702 | `InvalidMethodException` | `InvalidMessageException` | Protocol | `notAToken()` |
+| HTTP_1703 | `InvalidProtocolVersionException` | `InvalidMessageException` | Protocol | `malformed()` |
+| HTTP_1704 | `InvalidRequestTargetException` | `InvalidMessageException` | Protocol | `malformed()` |
+| HTTP_1705 | `InvalidStatusCodeException` | `InvalidMessageException` | Configuration | `outOfRange()` |
+| HTTP_1706 | `InvalidReasonPhraseException` | `InvalidMessageException` | Configuration | `withControlCharacters()` |
+| HTTP_1707 | `InvalidUploadedFilesException` | `InvalidMessageException` | Configuration | `notATree()` |
+| HTTP_1708 | `InvalidParsedBodyException` | `InvalidMessageException` | Configuration | `notArrayObjectOrNull()` |
+| HTTP_1709 | `InvalidTargetPathException` | `InvalidMessageException` | Configuration | `emptyOrNul()` |
+| HTTP_1710 | `InvalidStreamResourceException` | `InvalidMessageException` | Configuration | `notAnOpenStream()` |
+| HTTP_1711 | `UnsupportedRequestException` | `InvalidMessageException` | Configuration | `notAServerRequest()` |
+| HTTP_1712 | `InvalidStreamModeException` | `InvalidMessageException` | Configuration | `unknown()` |
+| HTTP_1720 | `UnparsableUriException` | `InvalidUriException` | Protocol | `notAUri()` |
+| HTTP_1721 | `InvalidSchemeException` | `InvalidUriException` | Protocol | `malformed()` |
+| HTTP_1722 | `InvalidHostException` | `InvalidUriException` | Protocol | `malformed()` |
+| HTTP_1723 | `InvalidPortException` | `InvalidUriException` | Protocol | `outOfRange()` |
+| HTTP_1730 | `StreamDetachedException` | `StreamException` | Configuration | `afterDetach()` |
+| HTTP_1731 | `StreamNotSeekableException` | `StreamException` | Configuration | `cannotSeek()` |
+| HTTP_1732 | `StreamNotReadableException` | `StreamException` | Configuration | `cannotRead()` |
+| HTTP_1733 | `StreamNotWritableException` | `StreamException` | Configuration | `cannotWrite()` |
+| HTTP_1734 | `StreamOperationFailedException` | `StreamException` | Runtime | `tellFailed()`, `seekFailed()`, `writeFailed()`, `readFailed()`, `contentsUnreadable()` |
+| HTTP_1735 | `StreamOpenFailedException` | `StreamException` | Runtime | `notOpened()` |
+| HTTP_1740 | `UploadErrorException` | `UploadedFileException` | Configuration | `failed()` |
+| HTTP_1741 | `UploadAlreadyMovedException` | `UploadedFileException` | Configuration | `movedBefore()` |
+| HTTP_1742 | `UploadMoveFailedException` | `UploadedFileException` | Runtime | `notMoved()` |
+| HTTP_1750 | `EmitterException` | kariricode/exception `ConfigurationException` | Configuration | `headersAlreadySent()` |
+| HTTP_1760 | `CorsWildcardWithCredentialsException` | `InvalidConfigurationException` | Configuration | `withCredentials()` |
+| HTTP_1761 | `InvalidCorsOriginException` | `InvalidConfigurationException` | Configuration | `malformed()` |
+| HTTP_1762 | `NegativeMaxAgeException` | `InvalidConfigurationException` | Configuration | `belowZero()` |
+| HTTP_1763 | `InvalidTrustedProxyException` | `InvalidConfigurationException` | Configuration | `malformed()` |
+| HTTP_1764 | `InvalidBufferSizeException` | `InvalidConfigurationException` | Configuration | `belowOneByte()` |
+| HTTP_1765 | `InvalidVerifyDepthException` | `InvalidConfigurationException` | Configuration | `belowOne()` |
+| HTTP_1766 | `UnresolvableMiddlewareException` | `InvalidConfigurationException` | Configuration | `notPsr15()` |

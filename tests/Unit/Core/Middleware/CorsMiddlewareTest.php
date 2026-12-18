@@ -22,7 +22,8 @@ final class CorsMiddlewareTest extends TestCase
 {
     // ── Non-CORS Requests ────────────────────────────────────────────────
 
-    public function testNonCorsRequestPassesThroughUnmodified(): void
+    #[Test]
+    public function nonCorsRequestPassesThroughUnmodified(): void
     {
         $middleware = new CorsMiddleware();
         $request = new ServerRequest('GET', 'https://example.com/api/users');
@@ -33,7 +34,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertFalse($response->hasHeader('Access-Control-Allow-Origin'));
     }
 
-    public function testDisallowedOriginPassesThroughWithoutCorsHeaders(): void
+    #[Test]
+    public function disallowedOriginPassesThroughWithoutCorsHeaders(): void
     {
         $config = new CorsConfiguration(allowedOrigins: ['https://allowed.com']);
         $middleware = new CorsMiddleware($config);
@@ -47,7 +49,8 @@ final class CorsMiddlewareTest extends TestCase
 
     // ── Simple/Actual CORS Requests ──────────────────────────────────────
 
-    public function testSimpleGetWithWildcardOrigin(): void
+    #[Test]
+    public function simpleGetWithWildcardOrigin(): void
     {
         $middleware = new CorsMiddleware();
         $request = $this->requestWithOrigin('GET', 'https://app.example.com');
@@ -59,7 +62,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertFalse($response->hasHeader('Access-Control-Allow-Credentials'));
     }
 
-    public function testSimpleGetWithExplicitOrigin(): void
+    #[Test]
+    public function simpleGetWithExplicitOrigin(): void
     {
         $config = new CorsConfiguration(allowedOrigins: ['https://app.com']);
         $middleware = new CorsMiddleware($config);
@@ -71,7 +75,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertStringContainsString('Origin', $response->getHeaderLine('Vary'));
     }
 
-    public function testActualRequestWithCredentials(): void
+    #[Test]
+    public function actualRequestWithCredentials(): void
     {
         $config = CorsConfiguration::singleOrigin('https://spa.example.com');
         $middleware = new CorsMiddleware($config);
@@ -84,7 +89,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertStringContainsString('Origin', $response->getHeaderLine('Vary'));
     }
 
-    public function testExposedHeadersIncludedInActualResponse(): void
+    #[Test]
+    public function exposedHeadersIncludedInActualResponse(): void
     {
         $config = (new CorsConfiguration())->withExposedHeaders(['X-Request-Id', 'X-RateLimit-Remaining']);
         $middleware = new CorsMiddleware($config);
@@ -98,7 +104,8 @@ final class CorsMiddlewareTest extends TestCase
         );
     }
 
-    public function testListedOriginWithCredentialsIsEchoedNeverStarred(): void
+    #[Test]
+    public function listedOriginWithCredentialsIsEchoedNeverStarred(): void
     {
         $config = new CorsConfiguration(allowedOrigins: ['https://app.example.com', 'https://admin.example.com'], allowCredentials: true);
         $middleware = new CorsMiddleware($config);
@@ -113,7 +120,8 @@ final class CorsMiddlewareTest extends TestCase
 
     // ── Preflight Requests ───────────────────────────────────────────────
 
-    public function testPreflightReturns204WithCorsHeaders(): void
+    #[Test]
+    public function preflightReturns204WithCorsHeaders(): void
     {
         $middleware = new CorsMiddleware();
         $request = $this->preflightRequest('https://app.example.com', 'POST');
@@ -126,7 +134,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertSame('86400', $response->getHeaderLine('Access-Control-Max-Age'));
     }
 
-    public function testPreflightIncludesAllowedHeaders(): void
+    #[Test]
+    public function preflightIncludesAllowedHeaders(): void
     {
         $config = new CorsConfiguration(allowedHeaders: ['Content-Type', 'Authorization']);
         $middleware = new CorsMiddleware($config);
@@ -139,7 +148,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertStringContainsString('Authorization', $allowedHeaders);
     }
 
-    public function testPreflightWithWildcardHeadersEchosRequestHeaders(): void
+    #[Test]
+    public function preflightWithWildcardHeadersEchosRequestHeaders(): void
     {
         $config = CorsConfiguration::permissive();
         $middleware = new CorsMiddleware($config);
@@ -150,7 +160,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertSame('X-Custom, X-Another', $response->getHeaderLine('Access-Control-Allow-Headers'));
     }
 
-    public function testPreflightWithDisallowedMethodReturns204WithoutCorsHeaders(): void
+    #[Test]
+    public function preflightWithDisallowedMethodReturns204WithoutCorsHeaders(): void
     {
         $config = new CorsConfiguration(allowedMethods: ['GET', 'POST']);
         $middleware = new CorsMiddleware($config);
@@ -162,7 +173,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertFalse($response->hasHeader('Access-Control-Allow-Origin'));
     }
 
-    public function testPreflightWithDisallowedOriginPassesThrough(): void
+    #[Test]
+    public function preflightWithDisallowedOriginPassesThrough(): void
     {
         $config = new CorsConfiguration(allowedOrigins: ['https://allowed.com']);
         $middleware = new CorsMiddleware($config);
@@ -174,7 +186,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertFalse($response->hasHeader('Access-Control-Allow-Origin'));
     }
 
-    public function testPreflightWithZeroMaxAgeOmitsHeader(): void
+    #[Test]
+    public function preflightWithZeroMaxAgeOmitsHeader(): void
     {
         $config = (new CorsConfiguration())->withMaxAge(0);
         $middleware = new CorsMiddleware($config);
@@ -185,7 +198,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertFalse($response->hasHeader('Access-Control-Max-Age'));
     }
 
-    public function testPreflightWithCredentialsEchosSpecificOrigin(): void
+    #[Test]
+    public function preflightWithCredentialsEchosSpecificOrigin(): void
     {
         $config = CorsConfiguration::singleOrigin('https://spa.example.com');
         $middleware = new CorsMiddleware($config);
@@ -199,7 +213,8 @@ final class CorsMiddlewareTest extends TestCase
 
     // ── Vary Header ──────────────────────────────────────────────────────
 
-    public function testVaryOriginNotAddedForWildcardWithoutCredentials(): void
+    #[Test]
+    public function varyOriginNotAddedForWildcardWithoutCredentials(): void
     {
         $middleware = new CorsMiddleware();
         $request = $this->requestWithOrigin('GET', 'https://app.example.com');
@@ -209,7 +224,8 @@ final class CorsMiddlewareTest extends TestCase
         self::assertStringNotContainsString('Origin', $response->getHeaderLine('Vary'));
     }
 
-    public function testVaryOriginAddedForExplicitOriginList(): void
+    #[Test]
+    public function varyOriginAddedForExplicitOriginList(): void
     {
         $config = new CorsConfiguration(allowedOrigins: ['https://a.com', 'https://b.com']);
         $middleware = new CorsMiddleware($config);
@@ -222,7 +238,8 @@ final class CorsMiddlewareTest extends TestCase
 
     // ── OPTIONS Without ACRM (not preflight) ─────────────────────────────
 
-    public function testOptionsWithoutAccessControlRequestMethodIsNotPreflight(): void
+    #[Test]
+    public function optionsWithoutAccessControlRequestMethodIsNotPreflight(): void
     {
         $middleware = new CorsMiddleware();
         $request = (new ServerRequest('OPTIONS', 'https://example.com/api'))

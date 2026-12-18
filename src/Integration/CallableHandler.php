@@ -18,7 +18,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  * A value that is not callable is answered with 500, since a route pointing
  * at nothing is a wiring error the client cannot fix.
  *
- * ARFA 1.3: P4 (handlers need not know PSR-15). Spec V4.3.3: final
+ * ARFA 1.3: P4 (handlers need not know PSR-15). Specification 4.8.1: final
  * readonly adapter.
  *
  * Preconditions: $handler is callable with one ServerRequestInterface.

@@ -9,6 +9,7 @@ use KaririCode\Http\Core\Security\PeerVerifyMode;
 use KaririCode\Http\Core\Security\TlsConfiguration;
 use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidConfigurationException;
+use KaririCode\Http\Exception\InvalidTrustedProxyException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -20,7 +21,8 @@ final class TlsConfigurationTest extends TestCase
 {
     // ── Defaults ─────────────────────────────────────────────────────────
 
-    public function testDefaultsAreDisabled(): void
+    #[Test]
+    public function defaultsAreDisabled(): void
     {
         $config = new TlsConfiguration();
 
@@ -36,7 +38,8 @@ final class TlsConfigurationTest extends TestCase
 
     // ── Static Factories ─────────────────────────────────────────────────
 
-    public function testServerOnlyFactory(): void
+    #[Test]
+    public function serverOnlyFactory(): void
     {
         $config = TlsConfiguration::serverOnly('/cert.pem', '/key.pem');
 
@@ -48,7 +51,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertFalse($config->isMutualTls());
     }
 
-    public function testMutualFactory(): void
+    #[Test]
+    public function mutualFactory(): void
     {
         $config = TlsConfiguration::mutual('/cert.pem', '/key.pem', '/ca.pem');
 
@@ -60,7 +64,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertTrue($config->hasServerCertificate());
     }
 
-    public function testOptionalClientFactory(): void
+    #[Test]
+    public function optionalClientFactory(): void
     {
         $config = TlsConfiguration::optionalClient('/cert.pem', '/key.pem', '/ca.pem');
 
@@ -70,7 +75,8 @@ final class TlsConfigurationTest extends TestCase
 
     // ── Wither Methods ───────────────────────────────────────────────────
 
-    public function testWithPeerVerifyModeReturnsNewInstance(): void
+    #[Test]
+    public function withPeerVerifyModeReturnsNewInstance(): void
     {
         $original = new TlsConfiguration();
         $modified = $original->withPeerVerifyMode(PeerVerifyMode::Require);
@@ -80,7 +86,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertSame(PeerVerifyMode::Require, $modified->peerVerifyMode);
     }
 
-    public function testWithVerifyDepthReturnsNewInstance(): void
+    #[Test]
+    public function withVerifyDepthReturnsNewInstance(): void
     {
         $original = new TlsConfiguration();
         $modified = $original->withVerifyDepth(5);
@@ -89,7 +96,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertSame(5, $modified->verifyDepth);
     }
 
-    public function testWithCipherListReturnsNewInstance(): void
+    #[Test]
+    public function withCipherListReturnsNewInstance(): void
     {
         $original = new TlsConfiguration();
         $modified = $original->withCipherList('ECDHE-RSA-AES256-GCM-SHA384');
@@ -98,7 +106,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertSame('ECDHE-RSA-AES256-GCM-SHA384', $modified->cipherList);
     }
 
-    public function testWithCipherSuitesReturnsNewInstance(): void
+    #[Test]
+    public function withCipherSuitesReturnsNewInstance(): void
     {
         $original = new TlsConfiguration();
         $modified = $original->withCipherSuites('TLS_AES_256_GCM_SHA384');
@@ -107,7 +116,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertSame('TLS_AES_256_GCM_SHA384', $modified->cipherSuites);
     }
 
-    public function testWithAllowedDnsReturnsNewInstance(): void
+    #[Test]
+    public function withAllowedDnsReturnsNewInstance(): void
     {
         $original = new TlsConfiguration();
         $modified = $original->withAllowedDns(['CN=service-a,O=Acme']);
@@ -116,7 +126,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertSame(['CN=service-a,O=Acme'], $modified->allowedDns);
     }
 
-    public function testWithTrustedFingerprintsReturnsNewInstance(): void
+    #[Test]
+    public function withTrustedFingerprintsReturnsNewInstance(): void
     {
         $original = new TlsConfiguration();
         $modified = $original->withTrustedFingerprints(['aa:bb:cc:dd']);
@@ -125,7 +136,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertSame(['aa:bb:cc:dd'], $modified->trustedFingerprints);
     }
 
-    public function testWitherChaining(): void
+    #[Test]
+    public function witherChaining(): void
     {
         $config = TlsConfiguration::mutual('/cert.pem', '/key.pem', '/ca.pem')
             ->withVerifyDepth(3)
@@ -142,7 +154,8 @@ final class TlsConfigurationTest extends TestCase
 
     // ── Query Methods ────────────────────────────────────────────────────
 
-    public function testIsDnAllowedWithEmptyList(): void
+    #[Test]
+    public function isDnAllowedWithEmptyList(): void
     {
         $config = new TlsConfiguration();
 
@@ -150,7 +163,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertFalse($config->hasDnRestriction());
     }
 
-    public function testIsDnAllowedWithRestriction(): void
+    #[Test]
+    public function isDnAllowedWithRestriction(): void
     {
         $config = (new TlsConfiguration())->withAllowedDns(['CN=service-a,O=Acme', 'CN=service-b,O=Acme']);
 
@@ -160,7 +174,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertFalse($config->isDnAllowed('CN=evil,O=Hacker'));
     }
 
-    public function testIsFingerprintTrustedWithEmptyList(): void
+    #[Test]
+    public function isFingerprintTrustedWithEmptyList(): void
     {
         $config = new TlsConfiguration();
 
@@ -168,7 +183,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertFalse($config->hasFingerprintPinning());
     }
 
-    public function testIsFingerprintTrustedWithPinning(): void
+    #[Test]
+    public function isFingerprintTrustedWithPinning(): void
     {
         $config = (new TlsConfiguration())->withTrustedFingerprints(['aa:bb:cc:dd:ee:ff']);
 
@@ -181,7 +197,8 @@ final class TlsConfigurationTest extends TestCase
 
     // ── Stream Context ───────────────────────────────────────────────────
 
-    public function testStreamContextWithServerOnly(): void
+    #[Test]
+    public function streamContextWithServerOnly(): void
     {
         $config = TlsConfiguration::serverOnly('/cert.pem', '/key.pem');
         $options = $config->toStreamContextOptions();
@@ -192,7 +209,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertArrayNotHasKey('cafile', $options);
     }
 
-    public function testStreamContextWithMutualTls(): void
+    #[Test]
+    public function streamContextWithMutualTls(): void
     {
         $config = TlsConfiguration::mutual('/cert.pem', '/key.pem', '/ca.pem');
         $options = $config->toStreamContextOptions();
@@ -204,7 +222,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertTrue($options['capture_peer_cert']);
     }
 
-    public function testStreamContextWithCiphers(): void
+    #[Test]
+    public function streamContextWithCiphers(): void
     {
         $config = (new TlsConfiguration())->withCipherList('HIGH:!aNULL');
         $options = $config->toStreamContextOptions();
@@ -212,7 +231,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertSame('HIGH:!aNULL', $options['ciphers']);
     }
 
-    public function testStreamContextWithCaPath(): void
+    #[Test]
+    public function streamContextWithCaPath(): void
     {
         $config = new TlsConfiguration(caPath: '/etc/ssl/certs');
         $options = $config->toStreamContextOptions();
@@ -220,7 +240,8 @@ final class TlsConfigurationTest extends TestCase
         self::assertSame('/etc/ssl/certs', $options['capath']);
     }
 
-    public function testStreamContextOmitsNullFields(): void
+    #[Test]
+    public function streamContextOmitsNullFields(): void
     {
         $config = new TlsConfiguration();
         $options = $config->toStreamContextOptions();
@@ -255,9 +276,10 @@ final class TlsConfigurationTest extends TestCase
         try {
             (new TlsConfiguration())->withTrustedProxies(['10.0.0.0/8', 'proxy.internal']);
             self::fail('a host name was accepted as a trusted proxy');
-        } catch (InvalidConfigurationException $e) {
+        } catch (InvalidTrustedProxyException $e) {
             self::assertSame(HttpCode::InvalidTrustedProxy, $e->errorCode);
-            self::assertStringContainsString('"proxy.internal"', $e->getMessage());
+            self::assertSame('proxy.internal', $e->proxy, 'the rejected entry is data, not text of the message (E-047)');
+            self::assertStringNotContainsString('proxy.internal', $e->getMessage());
         }
     }
 

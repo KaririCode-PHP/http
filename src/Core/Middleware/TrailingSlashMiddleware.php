@@ -19,7 +19,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  * slashes collapse to one, so "//evil.example/" cannot become the
  * protocol-relative "//evil.example".
  *
- * ARFA 1.3: P2 (a stage in front of routing). Spec V4.3.3: final,
+ * ARFA 1.3: P2 (a stage in front of routing). Specification 4.8.1: final,
  * stateless.
  *
  * Preconditions: placed before the router in the middleware queue.

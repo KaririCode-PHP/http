@@ -38,7 +38,8 @@ final class HttpFactoryTest extends TestCase
 
     // ── PSR-17 Interface Compliance ──────────────────────────────────────
 
-    public function testImplementsAllPsr17Interfaces(): void
+    #[Test]
+    public function implementsAllPsr17Interfaces(): void
     {
         self::assertInstanceOf(RequestFactoryInterface::class, $this->factory);
         self::assertInstanceOf(ResponseFactoryInterface::class, $this->factory);
@@ -50,7 +51,8 @@ final class HttpFactoryTest extends TestCase
 
     // ── createRequest ────────────────────────────────────────────────────
 
-    public function testCreateRequestWithStringUri(): void
+    #[Test]
+    public function createRequestWithStringUri(): void
     {
         $request = $this->factory->createRequest('POST', 'https://api.example.com/users');
 
@@ -60,7 +62,8 @@ final class HttpFactoryTest extends TestCase
         self::assertSame('/users', $request->getUri()->getPath());
     }
 
-    public function testCreateRequestWithUriObject(): void
+    #[Test]
+    public function createRequestWithUriObject(): void
     {
         $uri = new Uri('https://example.com/test');
         $request = $this->factory->createRequest('GET', $uri);
@@ -71,7 +74,8 @@ final class HttpFactoryTest extends TestCase
 
     // ── createResponse ───────────────────────────────────────────────────
 
-    public function testCreateResponseDefault(): void
+    #[Test]
+    public function createResponseDefault(): void
     {
         $response = $this->factory->createResponse();
 
@@ -80,7 +84,8 @@ final class HttpFactoryTest extends TestCase
         self::assertSame('OK', $response->getReasonPhrase());
     }
 
-    public function testCreateResponseWithCodeAndPhrase(): void
+    #[Test]
+    public function createResponseWithCodeAndPhrase(): void
     {
         $response = $this->factory->createResponse(404, 'Resource Missing');
 
@@ -90,7 +95,8 @@ final class HttpFactoryTest extends TestCase
 
     // ── createServerRequest ──────────────────────────────────────────────
 
-    public function testCreateServerRequest(): void
+    #[Test]
+    public function createServerRequest(): void
     {
         $request = $this->factory->createServerRequest('PUT', '/api/v1/items', ['SERVER_NAME' => 'localhost']);
 
@@ -102,7 +108,8 @@ final class HttpFactoryTest extends TestCase
 
     // ── createStream ─────────────────────────────────────────────────────
 
-    public function testCreateStreamFromString(): void
+    #[Test]
+    public function createStreamFromString(): void
     {
         $stream = $this->factory->createStream('Hello World');
 
@@ -110,7 +117,8 @@ final class HttpFactoryTest extends TestCase
         self::assertSame('Hello World', (string) $stream);
     }
 
-    public function testCreateStreamFromFile(): void
+    #[Test]
+    public function createStreamFromFile(): void
     {
         $tmp = tempnam(sys_get_temp_dir(), 'http_test_');
         file_put_contents($tmp, 'file content');
@@ -123,13 +131,15 @@ final class HttpFactoryTest extends TestCase
         }
     }
 
-    public function testCreateStreamFromFileThrowsOnMissing(): void
+    #[Test]
+    public function createStreamFromFileThrowsOnMissing(): void
     {
         $this->expectException(\RuntimeException::class);
         $this->factory->createStreamFromFile('/nonexistent/path/file.txt');
     }
 
-    public function testCreateStreamFromResource(): void
+    #[Test]
+    public function createStreamFromResource(): void
     {
         $resource = fopen('php://temp', 'r+');
         self::assertIsResource($resource);
@@ -143,7 +153,8 @@ final class HttpFactoryTest extends TestCase
 
     // ── createUploadedFile ───────────────────────────────────────────────
 
-    public function testCreateUploadedFile(): void
+    #[Test]
+    public function createUploadedFile(): void
     {
         $stream = $this->factory->createStream('file data');
         $uploaded = $this->factory->createUploadedFile($stream, 9, UPLOAD_ERR_OK, 'doc.txt', 'text/plain');
@@ -157,7 +168,8 @@ final class HttpFactoryTest extends TestCase
 
     // ── createUri ────────────────────────────────────────────────────────
 
-    public function testCreateUri(): void
+    #[Test]
+    public function createUri(): void
     {
         $uri = $this->factory->createUri('https://example.com:8080/path?q=1#f');
 
@@ -166,7 +178,8 @@ final class HttpFactoryTest extends TestCase
         self::assertSame(8080, $uri->getPort());
     }
 
-    public function testCreateUriEmpty(): void
+    #[Test]
+    public function createUriEmpty(): void
     {
         $uri = $this->factory->createUri();
 

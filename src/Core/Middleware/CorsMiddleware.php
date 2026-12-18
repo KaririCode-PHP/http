@@ -22,7 +22,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  * With a wildcard header policy the announced request headers are echoed
  * only when they form a valid list of field names.
  *
- * ARFA 1.3: P2 (a stage in front of the application). Spec V4.3.3: final,
+ * ARFA 1.3: P2 (a stage in front of the application). Specification 4.8.1: final,
  * stateless apart from its policy.
  *
  * Preconditions: placed in front of routing (MiddlewareDispatcher), so

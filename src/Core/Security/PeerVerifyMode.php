@@ -11,7 +11,7 @@ namespace KaririCode\Http\Core\Security;
  * whether ClientCertificateMiddleware answers 403 when no certificate
  * arrives.
  *
- * ARFA 1.3: P1 (immutable cases). Spec V4.3.3: pure enum.
+ * ARFA 1.3: P1 (immutable cases). Specification 4.8.1: pure enum.
  *
  * Preconditions: none.
  *

@@ -14,7 +14,7 @@ use Psr\Http\Message\UriInterface;
  * request is built and on every with*() call (MessageState, RequestLine);
  * the Host header follows the URI unless the caller set one.
  *
- * ARFA 1.3: P1 (immutable; with*() returns a new request). Spec V4.3.3:
+ * ARFA 1.3: P1 (immutable; with*() returns a new request). Specification 4.8.1:
  * final PSR-7 message; the getX() methods are the PSR-7 contract.
  *
  * Preconditions: $method is a token, $headers maps field names to a string

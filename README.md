@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 PSR-7 messages, PSR-17 factories and PSR-15 dispatch, with CORS, mTLS and a handler backed by kariricode/router.
 
@@ -25,6 +26,7 @@ middleware and handler.
 - [Client certificates (mTLS)](#client-certificates-mtls)
 - [Limits](#limits)
 - [Errors](#errors)
+- [Upgrading from 5.x](#upgrading-from-5x)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -77,7 +79,7 @@ Values are checked when they enter a message:
 ```php
 // illustrative — shows the exception an invalid header value throws
 $response->withHeader('Location', "/x\r\nSet-Cookie: admin=1");
-// InvalidMessageException [HTTP_1701]: Header "Location" needs a string value
+// InvalidHeaderValueException [HTTP_1701]: Header "Location" needs a string value
 // without CR, LF or other control characters.
 ```
 
@@ -227,27 +229,89 @@ proxy; from anyone else those headers are removed. Verification must read
 
 ## Errors
 
-Each failure is a final exception in a kariricode/contract family, with a code
-from block 1700–1799 (prefix `HTTP`):
+Codes come from block 1700–1799, which `CODE-BLOCKS.md` of
+`kariricode/exception` registers for kariricode/http under the prefix HTTP;
+`$e->errorCode` is the `HttpCode` case and `getCode()` its integer. Each
+failure is a final class whose private constructor fixes its code, and each
+named constructor states one rule. Its family says who fixes it: the grammar
+a request carries is `Protocol` (a 400 through `ProblemDetails`), what the
+calling code passed or a setting is `Configuration`, a resource that failed is
+`Runtime`. Messages name the rule and never repeat a value the client or the
+configuration gave: that is typed data on the failure (`$headerName`, `$mode`,
+`$origin`, `$proxy`, …). PSR-7 asks for `\InvalidArgumentException` and
+`\RuntimeException`, so the five abstract bases extend those types and carry
+the code through `CarriesErrorCode`; a `catch` of the 5.x names keeps working
+([ADR-009](docs/adr/ADR-009-one-class-per-failure.md)).
 
-| Exception | Family | Codes |
-|---|---|---|
-| `InvalidMessageException` | Validation (`\InvalidArgumentException`, as PSR-7 asks) | 1700–1712 |
-| `InvalidUriException` | Validation (`\InvalidArgumentException`) | 1720–1723 |
-| `StreamException` | Runtime | 1730–1735 |
-| `UploadedFileException` | Runtime | 1740–1742 |
-| `EmitterException` | Runtime | 1750 |
-| `InvalidConfigurationException` | Configuration | 1760–1766 |
+| Code | Exception | Base | Family | Named constructors |
+|---|---|---|---|---|
+| HTTP_1700 | `InvalidHeaderNameException` | `InvalidMessageException` | Protocol | `notAToken()` |
+| HTTP_1701 | `InvalidHeaderValueException` | `InvalidMessageException` | Protocol | `notFieldContent()` |
+| HTTP_1702 | `InvalidMethodException` | `InvalidMessageException` | Protocol | `notAToken()` |
+| HTTP_1703 | `InvalidProtocolVersionException` | `InvalidMessageException` | Protocol | `malformed()` |
+| HTTP_1704 | `InvalidRequestTargetException` | `InvalidMessageException` | Protocol | `malformed()` |
+| HTTP_1705 | `InvalidStatusCodeException` | `InvalidMessageException` | Configuration | `outOfRange()` |
+| HTTP_1706 | `InvalidReasonPhraseException` | `InvalidMessageException` | Configuration | `withControlCharacters()` |
+| HTTP_1707 | `InvalidUploadedFilesException` | `InvalidMessageException` | Configuration | `notATree()` |
+| HTTP_1708 | `InvalidParsedBodyException` | `InvalidMessageException` | Configuration | `notArrayObjectOrNull()` |
+| HTTP_1709 | `InvalidTargetPathException` | `InvalidMessageException` | Configuration | `emptyOrNul()` |
+| HTTP_1710 | `InvalidStreamResourceException` | `InvalidMessageException` | Configuration | `notAnOpenStream()` |
+| HTTP_1711 | `UnsupportedRequestException` | `InvalidMessageException` | Configuration | `notAServerRequest()` |
+| HTTP_1712 | `InvalidStreamModeException` | `InvalidMessageException` | Configuration | `unknown()` |
+| HTTP_1720 | `UnparsableUriException` | `InvalidUriException` | Protocol | `notAUri()` |
+| HTTP_1721 | `InvalidSchemeException` | `InvalidUriException` | Protocol | `malformed()` |
+| HTTP_1722 | `InvalidHostException` | `InvalidUriException` | Protocol | `malformed()` |
+| HTTP_1723 | `InvalidPortException` | `InvalidUriException` | Protocol | `outOfRange()` |
+| HTTP_1730 | `StreamDetachedException` | `StreamException` | Configuration | `afterDetach()` |
+| HTTP_1731 | `StreamNotSeekableException` | `StreamException` | Configuration | `cannotSeek()` |
+| HTTP_1732 | `StreamNotReadableException` | `StreamException` | Configuration | `cannotRead()` |
+| HTTP_1733 | `StreamNotWritableException` | `StreamException` | Configuration | `cannotWrite()` |
+| HTTP_1734 | `StreamOperationFailedException` | `StreamException` | Runtime | `tellFailed()`, `seekFailed()`, `writeFailed()`, `readFailed()`, `contentsUnreadable()` |
+| HTTP_1735 | `StreamOpenFailedException` | `StreamException` | Runtime | `notOpened()` |
+| HTTP_1740 | `UploadErrorException` | `UploadedFileException` | Configuration | `failed()` |
+| HTTP_1741 | `UploadAlreadyMovedException` | `UploadedFileException` | Configuration | `movedBefore()` |
+| HTTP_1742 | `UploadMoveFailedException` | `UploadedFileException` | Runtime | `notMoved()` |
+| HTTP_1750 | `EmitterException` | kariricode/exception `ConfigurationException` | Configuration | `headersAlreadySent()` |
+| HTTP_1760 | `CorsWildcardWithCredentialsException` | `InvalidConfigurationException` | Configuration | `withCredentials()` |
+| HTTP_1761 | `InvalidCorsOriginException` | `InvalidConfigurationException` | Configuration | `malformed()` |
+| HTTP_1762 | `NegativeMaxAgeException` | `InvalidConfigurationException` | Configuration | `belowZero()` |
+| HTTP_1763 | `InvalidTrustedProxyException` | `InvalidConfigurationException` | Configuration | `malformed()` |
+| HTTP_1764 | `InvalidBufferSizeException` | `InvalidConfigurationException` | Configuration | `belowOneByte()` |
+| HTTP_1765 | `InvalidVerifyDepthException` | `InvalidConfigurationException` | Configuration | `belowOne()` |
+| HTTP_1766 | `UnresolvableMiddlewareException` | `InvalidConfigurationException` | Configuration | `notPsr15()` |
 
-Messages name the rule that failed and never repeat a value the client sent.
+## Upgrading from 5.x
+
+6.0.0 gives each code its own final class, and the families follow who fixes
+the failure ([ADR-009](docs/adr/ADR-009-one-class-per-failure.md)):
+
+- `InvalidMessageException`, `InvalidUriException`, `StreamException`,
+  `UploadedFileException` and `InvalidConfigurationException` become abstract
+  bases; a `catch` of them, and of `\InvalidArgumentException` and
+  `\RuntimeException`, keeps working. Their static factories are gone: the
+  table above maps each code to its class and named constructor, such as
+  `InvalidMessageException::headerName()` to
+  `InvalidHeaderNameException::notAToken()` and
+  `StreamException::operationFailed('read')` to
+  `StreamOperationFailedException::readFailed()`.
+- The grammar of a request (HTTP_1700–1704, 1720–1723) is `Protocol`, not
+  `Validation`: `ProblemDetails` answers it with 400, not 422. What the
+  calling code passed against PSR-7 (HTTP_1705–1712) and a stream or an
+  upload used against its state (HTTP_1730–1733, 1740, 1741) is
+  `Configuration`, answered with 500. `EmitterException` (HTTP_1750) moves from
+  `Runtime` to `Configuration` and now extends `\InvalidArgumentException`.
+- `InvalidCorsOriginException`, `InvalidTrustedProxyException` and
+  `InvalidStreamModeException` keep the refused value in `$origin`, `$proxy`
+  and `$mode`, no longer in the message; `EmitterException` keeps the place
+  output started in `$outputFile` and `$outputLine`.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 | Error codes | HTTP 1700–1799 |
@@ -257,15 +321,16 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 35 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 70 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
 ```bash
 composer install
-kcode init          # KaririCode Devkit 1.8.0: installs the pinned toolchain into .kcode/
+kcode init          # KaririCode Devkit 1.9.0: installs the pinned toolchain into .kcode/
 composer check      # style, PHPStan (max), Psalm (1), complexity, tests, mutation
 composer security   # composer audit (runtime and toolchain), secret scan
+composer perf-cachegrind  # instruction counts of the lanes http-message and http-dispatch (§13.4; needs Valgrind)
 ```
 
 ## Documentation
@@ -281,8 +346,11 @@ composer security   # composer audit (runtime and toolchain), secret scan
 | [ADR-006](docs/adr/ADR-006-cors-policy.md) | CORS policy |
 | [ADR-007](docs/adr/ADR-007-client-certificate-trust.md) | client-certificate trust |
 | [ADR-008](docs/adr/ADR-008-problem-details.md) | problem details, the HTTP encoding of a failure |
+| [ADR-009](docs/adr/ADR-009-one-class-per-failure.md) | one class per failure |
+| [ADR-010](docs/adr/ADR-010-instruction-lanes.md) | instruction lanes for the request path |
+| [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md) | the gates of Specification 4.8.1, measured |
 | [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md) | the gates of Specification 4.6.0, measured |
-| [Quality report](docs/quality/QD-V433-COMPLIANCE.md) | Spec V4.3.3 gates and deviations |
+| [Quality report](docs/quality/QD-V433-COMPLIANCE.md) | Specification V4.3.3 gates and deviations |
 | [Security policy](SECURITY.md) | reporting, threat model |
 
 ## Security

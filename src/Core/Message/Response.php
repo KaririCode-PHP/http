@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Http\Core\Message;
 
 use KaririCode\Http\Enum\StatusCode;
-use KaririCode\Http\Exception\InvalidMessageException;
+use KaririCode\Http\Exception\InvalidReasonPhraseException;
+use KaririCode\Http\Exception\InvalidStatusCodeException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
 
@@ -16,7 +17,7 @@ use Psr\Http\Message\StreamInterface;
  * phrase takes the IANA phrase of the code. Headers and body follow
  * MessageState.
  *
- * ARFA 1.3: P1 (immutable; with*() returns a new response). Spec V4.3.3:
+ * ARFA 1.3: P1 (immutable; with*() returns a new response). Specification 4.8.1:
  * final PSR-7 message; the getX() methods are the PSR-7 contract.
  *
  * Preconditions: as above (InvalidMessageException, 1705 and 1706), plus
@@ -86,11 +87,11 @@ final class Response implements ResponseInterface
     private static function status(int $code, string $reasonPhrase): array
     {
         if ($code < 100 || $code > 599) {
-            throw InvalidMessageException::statusCode();
+            throw InvalidStatusCodeException::outOfRange();
         }
 
         if (!HttpGrammar::isReasonPhrase($reasonPhrase)) {
-            throw InvalidMessageException::reasonPhrase();
+            throw InvalidReasonPhraseException::withControlCharacters();
         }
 
         return [$code, $reasonPhrase !== '' ? $reasonPhrase : (StatusCode::tryFromCode($code)?->reasonPhrase() ?? '')];

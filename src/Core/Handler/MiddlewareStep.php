@@ -17,7 +17,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  * and each call starts from the same place.
  *
  * ARFA 1.3: P1 (immutable step) and P2 (the chain is built per call).
- * Spec V4.3.3: final readonly; created by MiddlewareDispatcher.
+ * Specification 4.8.1: final readonly; created by MiddlewareDispatcher.
  *
  * Preconditions: $position is between 0 and the queue length.
  *

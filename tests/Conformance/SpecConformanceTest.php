@@ -17,8 +17,11 @@ use KaririCode\Exception\ErrorCode;
 use KaririCode\Exception\RuntimeException;
 use KaririCode\Exception\ValidationException;
 use KaririCode\Http\Exception\HttpCode;
+use KaririCode\Http\Exception\InvalidConfigurationException;
 use KaririCode\Http\Exception\InvalidMessageException;
 use KaririCode\Http\Exception\InvalidUriException;
+use KaririCode\Http\Exception\StreamException;
+use KaririCode\Http\Exception\UploadedFileException;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -28,10 +31,9 @@ use ReflectionNamedType;
 use ReflectionProperty;
 
 /**
- * KaririCode Spec V4.3.3 conformance of src/ (§29.2): every rule runs over
- * every type. The accepted deviations are listed here and in the quality
- * report (docs/quality/QD-V433-COMPLIANCE.md §3), and the rules fail when
- * the list and the code drift apart.
+ * KaririCode Specification 4.8.1 conformance of src/ (§29.2): every rule
+ * runs over every type. The accepted deviations are listed here, and the
+ * rules fail when the list and the code drift apart.
  */
 #[CoversNothing]
 final class SpecConformanceTest extends TestCase
@@ -56,13 +58,18 @@ final class SpecConformanceTest extends TestCase
     ];
 
     /**
-     * Accepted deviation (ADR-003): PSR-7 asks for \InvalidArgumentException,
-     * which ValidationException (a \DomainException) is not, so these two
-     * extend it and carry their code through CarriesErrorCode.
+     * The abstract bases of the blocks (ADR-003, ADR-009): PSR-7 asks for
+     * \InvalidArgumentException or \RuntimeException, so each extends the
+     * SPL type and carries its code through CarriesErrorCode; every failure
+     * is a final class on one of them, or on a kariricode/exception base.
+     * The SPL type each base keeps:
      */
-    private const array PSR7_ARGUMENT_EXCEPTIONS = [
-        InvalidMessageException::class,
-        InvalidUriException::class,
+    private const array EXCEPTION_BASES = [
+        InvalidConfigurationException::class => \InvalidArgumentException::class,
+        InvalidMessageException::class => \InvalidArgumentException::class,
+        InvalidUriException::class => \InvalidArgumentException::class,
+        StreamException::class => \RuntimeException::class,
+        UploadedFileException::class => \RuntimeException::class,
     ];
 
     /** Accepted deviation: the signatures of kariricode/router's RequestNormalizer (its ADR-002). */
@@ -96,16 +103,20 @@ final class SpecConformanceTest extends TestCase
         }
 
         self::assertSame([], $found);
-        self::assertCount(37, self::types(), 'src/ holds the 37 types of SPEC-001 §2');
+        self::assertCount(70, self::types(), 'src/ holds the 70 types of SPEC-001 §2');
     }
 
     #[Test]
     public function everyClassIsFinal(): void
     {
         foreach (self::types() as $type) {
-            if (!$type->isInterface() && !$type->isTrait() && !$type->isEnum()) {
+            if (!$type->isInterface() && !$type->isTrait() && !$type->isEnum() && !array_key_exists($type->getName(), self::EXCEPTION_BASES)) {
                 self::assertTrue($type->isFinal(), $type->getName() . ' is final');
             }
+        }
+
+        foreach (array_keys(self::EXCEPTION_BASES) as $base) {
+            self::assertTrue((new ReflectionClass($base))->isAbstract(), $base . ' is an abstract base');
         }
     }
 
@@ -217,12 +228,12 @@ final class SpecConformanceTest extends TestCase
     }
 
     #[Test]
-    public function everyExceptionBelongsToOneFamilyAndExtendsAFamilyBaseOrTheDocumentedSplParent(): void
+    public function everyExceptionBelongsToOneFamilyAndExtendsABaseOfItsBlock(): void
     {
         $exceptions = 0;
 
         foreach (self::types() as $type) {
-            if (!$type->isSubclassOf(\Throwable::class)) {
+            if (!$type->isSubclassOf(\Throwable::class) || $type->isAbstract()) {
                 continue;
             }
 
@@ -231,24 +242,23 @@ final class SpecConformanceTest extends TestCase
             self::assertTrue($type->implementsInterface(ExceptionInterface::class), $type->getName());
             self::assertCount(1, array_intersect(self::FAMILIES, $type->getInterfaceNames()), $type->getName() . ': one family');
 
-            if (in_array($type->getName(), self::PSR7_ARGUMENT_EXCEPTIONS, true)) {
-                self::assertSame(\InvalidArgumentException::class, $parent, $type->getName() . ': PSR-7 argument error');
-                self::assertContains(CarriesErrorCode::class, $type->getTraitNames(), $type->getName() . ': carries its code');
-                self::assertTrue($type->implementsInterface(Validation::class), $type->getName() . ': a validation failure');
+            if ($parent !== null && array_key_exists($parent, self::EXCEPTION_BASES)) {
+                self::assertTrue($type->isSubclassOf(self::EXCEPTION_BASES[$parent]), $type->getName() . ': the SPL type PSR-7 asks for');
+                self::assertContains(CarriesErrorCode::class, (new ReflectionClass($parent))->getTraitNames(), $type->getName() . ': carries its code');
                 continue;
             }
 
             self::assertContains($parent, self::FAMILY_BASES, $type->getName() . ': extends a kariricode/exception base');
         }
 
-        self::assertSame(6, $exceptions);
+        self::assertSame(count(HttpCode::cases()), $exceptions, 'one final class per code');
     }
 
     #[Test]
     public function concreteExceptionsAreBuiltByNamedConstructorsThatUseHttpCode(): void
     {
         foreach (self::types() as $type) {
-            if (!$type->isSubclassOf(\Throwable::class)) {
+            if (!$type->isSubclassOf(\Throwable::class) || $type->isAbstract()) {
                 continue;
             }
 
@@ -267,7 +277,7 @@ final class SpecConformanceTest extends TestCase
             }
 
             self::assertGreaterThan(0, $factories, $type->getName());
-            self::assertSame(0, preg_match('/new self\(\s*+(?!(?:(?:error)?[cC]ode:\s*+)?HttpCode::)/', $source), $type->getName() . ': every code is an HttpCode case');
+            self::assertSame(1, preg_match('/private function __construct\(.*\R\s*\{\R\s*parent::__construct\((?:errorCode:\s*+)?HttpCode::\w+/', $source), $type->getName() . ': the private constructor fixes an HttpCode case');
             self::assertFalse(self::interpolates($source), $type->getName() . ': no interpolated values; identifiers go through quote() (E-047)');
         }
     }
@@ -333,7 +343,7 @@ final class SpecConformanceTest extends TestCase
     public function adrsFollowTheCanonicalSections(): void
     {
         $adrs = glob(self::ROOT . '/docs/adr/ADR-[0-9][0-9][0-9]-*.md') ?: [];
-        self::assertCount(8, $adrs);
+        self::assertCount(10, $adrs);
 
         foreach ($adrs as $adr) {
             preg_match_all('/^## (.+)$/m', (string) file_get_contents($adr), $sections);
@@ -403,12 +413,12 @@ final class SpecConformanceTest extends TestCase
                 'psr/http-server-middleware' => '^1.0',
             ],
             $composer['require'],
-            'Spec V4.3.3 §31: coupling through the integrator packages and PSR interfaces; 2.1 is the first exception release with Failure (ADR-008), router 4.2 the first with MatchContext',
+            'Specification 4.8.1 §31: coupling through the integrator packages and PSR interfaces; 2.1 is the first exception release with Failure (ADR-008), router 4.2 the first with MatchContext',
         );
         self::assertArrayNotHasKey('require-dev', $composer, 'the toolchain comes from devkit.php (ADR-004)');
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'], '§29.3 G4');
         self::assertSame(['version' => '5.0', 'level' => 1], $composer['extra']['kariricode']['asvs'], '§29.3 G4');
-        self::assertSame('4.6.0', $composer['extra']['kariricode']['spec'], 'E-044');
+        self::assertSame('4.8.1', $composer['extra']['kariricode']['spec'], 'E-044');
         self::assertSame('HTTP 1700–1799', $composer['extra']['kariricode']['error-code-range']);
     }
 

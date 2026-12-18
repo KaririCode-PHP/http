@@ -29,24 +29,28 @@ final class HttpNormalizerTest extends TestCase
         $this->normalizer = new HttpNormalizer();
     }
 
-    public function testImplementsRequestNormalizerContract(): void
+    #[Test]
+    public function implementsRequestNormalizerContract(): void
     {
         self::assertInstanceOf(RequestNormalizer::class, $this->normalizer);
     }
 
-    public function testCanNormalizeAcceptsServerRequest(): void
+    #[Test]
+    public function canNormalizeAcceptsServerRequest(): void
     {
         $request = new ServerRequest('GET', '/users');
 
         self::assertTrue($this->normalizer->canNormalize($request));
     }
 
-    public function testCanNormalizeRejectsNonPsr7(): void
+    #[Test]
+    public function canNormalizeRejectsNonPsr7(): void
     {
         self::assertFalse($this->normalizer->canNormalize(new \stdClass()));
     }
 
-    public function testNormalizeExtractsMethodAndUri(): void
+    #[Test]
+    public function normalizeExtractsMethodAndUri(): void
     {
         $request = new ServerRequest('POST', 'https://api.example.com/users/42?page=1');
 
@@ -58,7 +62,8 @@ final class HttpNormalizerTest extends TestCase
         self::assertSame($request, $normalized->original);
     }
 
-    public function testNormalizeUppercasesMethod(): void
+    #[Test]
+    public function normalizeUppercasesMethod(): void
     {
         $request = (new ServerRequest('get', '/test'));
 
@@ -67,7 +72,8 @@ final class HttpNormalizerTest extends TestCase
         self::assertSame('GET', $normalized->method);
     }
 
-    public function testNormalizeDefaultsEmptyPathToSlash(): void
+    #[Test]
+    public function normalizeDefaultsEmptyPathToSlash(): void
     {
         $request = new ServerRequest('GET', 'https://example.com');
 
@@ -76,7 +82,8 @@ final class HttpNormalizerTest extends TestCase
         self::assertSame('/', $normalized->uri);
     }
 
-    public function testNormalizePreservesOriginalRequestForHandlerAccess(): void
+    #[Test]
+    public function normalizePreservesOriginalRequestForHandlerAccess(): void
     {
         $request = (new ServerRequest('GET', '/'))
             ->withAttribute('tenant_id', 'abc-123')

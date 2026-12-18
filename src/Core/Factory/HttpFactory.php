@@ -11,8 +11,8 @@ use KaririCode\Http\Core\Message\Silently;
 use KaririCode\Http\Core\Message\Stream;
 use KaririCode\Http\Core\Message\UploadedFile;
 use KaririCode\Http\Core\Message\Uri;
-use KaririCode\Http\Exception\InvalidMessageException;
-use KaririCode\Http\Exception\StreamException;
+use KaririCode\Http\Exception\InvalidStreamModeException;
+use KaririCode\Http\Exception\StreamOpenFailedException;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -32,7 +32,7 @@ use Psr\Http\Message\UriInterface;
  * implementations. createStreamFromFile() opens what the application names;
  * it is never a path a client chose.
  *
- * ARFA 1.3: P4 (code depends on PSR-17, not on these classes). Spec V4.3.3:
+ * ARFA 1.3: P4 (code depends on PSR-17, not on these classes). Specification 4.8.1:
  * final, stateless factory.
  *
  * Preconditions: arguments follow the message rules (ADR-005);
@@ -98,16 +98,16 @@ final class HttpFactory implements
     public function createStreamFromFile(string $filename, string $mode = 'r'): StreamInterface
     {
         if (preg_match(self::FILE_MODE, $mode) !== 1) {
-            throw InvalidMessageException::streamMode($mode);
+            throw InvalidStreamModeException::unknown($mode);
         }
 
         if ($filename === '' || str_contains($filename, "\0")) {
-            throw StreamException::openFailed($filename);
+            throw StreamOpenFailedException::notOpened($filename);
         }
 
         $resource = Silently::run(static fn(): mixed => fopen($filename, $mode));
 
-        return is_resource($resource) ? new Stream($resource) : throw StreamException::openFailed($filename);
+        return is_resource($resource) ? new Stream($resource) : throw StreamOpenFailedException::notOpened($filename);
     }
 
     #[\Override]

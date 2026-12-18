@@ -36,7 +36,7 @@ use KaririCode\Exception\ErrorCode;
  *         assert($e->errorCode === HttpCode::InvalidHeaderValue && $e->getCode() === 1701);
  *     }
  *
- * References: KaririCode Spec V4.3.3 §8.4; kariricode/exception ErrorCode
+ * References: KaririCode Specification 4.8.1 §8.4; kariricode/exception ErrorCode
  * and CODE-BLOCKS.md; ADR-003.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md

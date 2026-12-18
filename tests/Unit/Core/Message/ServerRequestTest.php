@@ -7,6 +7,7 @@ namespace KaririCode\Http\Tests\Unit\Core\Message;
 use KaririCode\Http\Core\Message\ServerRequest;
 use KaririCode\Http\Core\Message\Uri;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ServerRequest::class)]
@@ -25,7 +26,8 @@ final class ServerRequestTest extends TestCase
 
     // ── Constructor ──────────────────────────────────────────────────────
 
-    public function testConstructorDefaults(): void
+    #[Test]
+    public function constructorDefaults(): void
     {
         $request = $this->createRequest();
 
@@ -41,7 +43,8 @@ final class ServerRequestTest extends TestCase
 
     // ── Method ───────────────────────────────────────────────────────────
 
-    public function testWithMethodReturnsNewInstance(): void
+    #[Test]
+    public function withMethodReturnsNewInstance(): void
     {
         $request = $this->createRequest('GET');
         $new = $request->withMethod('POST');
@@ -53,7 +56,8 @@ final class ServerRequestTest extends TestCase
 
     // ── URI ──────────────────────────────────────────────────────────────
 
-    public function testWithUriReturnsNewInstance(): void
+    #[Test]
+    public function withUriReturnsNewInstance(): void
     {
         $request = $this->createRequest('GET', '/old');
         $newUri = new Uri('http://example.com/new');
@@ -63,7 +67,8 @@ final class ServerRequestTest extends TestCase
         self::assertSame('/new', $new->getUri()->getPath());
     }
 
-    public function testWithUriPreserveHost(): void
+    #[Test]
+    public function withUriPreserveHost(): void
     {
         $request = $this->createRequest('GET', 'http://original.com/path');
         $newUri = new Uri('http://replacement.com/other');
@@ -74,7 +79,8 @@ final class ServerRequestTest extends TestCase
 
     // ── Cookie Params ────────────────────────────────────────────────────
 
-    public function testWithCookieParams(): void
+    #[Test]
+    public function withCookieParams(): void
     {
         $request = $this->createRequest();
         $new = $request->withCookieParams(['session' => 'abc123']);
@@ -85,7 +91,8 @@ final class ServerRequestTest extends TestCase
 
     // ── Query Params ─────────────────────────────────────────────────────
 
-    public function testWithQueryParams(): void
+    #[Test]
+    public function withQueryParams(): void
     {
         $request = $this->createRequest();
         $new = $request->withQueryParams(['page' => '2', 'sort' => 'name']);
@@ -96,7 +103,8 @@ final class ServerRequestTest extends TestCase
 
     // ── Uploaded Files ───────────────────────────────────────────────────
 
-    public function testWithUploadedFiles(): void
+    #[Test]
+    public function withUploadedFiles(): void
     {
         $request = $this->createRequest();
         $files = ['avatar' => $this->createMock(\Psr\Http\Message\UploadedFileInterface::class)];
@@ -108,7 +116,8 @@ final class ServerRequestTest extends TestCase
 
     // ── Parsed Body ──────────────────────────────────────────────────────
 
-    public function testWithParsedBody(): void
+    #[Test]
+    public function withParsedBody(): void
     {
         $request = $this->createRequest();
         $body = ['name' => 'Alice', 'email' => 'alice@example.com'];
@@ -118,7 +127,8 @@ final class ServerRequestTest extends TestCase
         self::assertSame($body, $new->getParsedBody());
     }
 
-    public function testWithParsedBodyNull(): void
+    #[Test]
+    public function withParsedBodyNull(): void
     {
         $request = $this->createRequest();
         $new = $request->withParsedBody(null);
@@ -128,7 +138,8 @@ final class ServerRequestTest extends TestCase
 
     // ── Attributes ───────────────────────────────────────────────────────
 
-    public function testWithAttribute(): void
+    #[Test]
+    public function withAttribute(): void
     {
         $request = $this->createRequest();
         $new = $request->withAttribute('user_id', 42);
@@ -137,14 +148,16 @@ final class ServerRequestTest extends TestCase
         self::assertNull($request->getAttribute('user_id'));
     }
 
-    public function testGetAttributeDefault(): void
+    #[Test]
+    public function getAttributeDefault(): void
     {
         $request = $this->createRequest();
 
         self::assertSame('fallback', $request->getAttribute('missing', 'fallback'));
     }
 
-    public function testWithoutAttribute(): void
+    #[Test]
+    public function withoutAttribute(): void
     {
         $request = $this->createRequest();
         $with = $request->withAttribute('role', 'admin');
@@ -154,7 +167,8 @@ final class ServerRequestTest extends TestCase
         self::assertNull($without->getAttribute('role'));
     }
 
-    public function testGetAttributes(): void
+    #[Test]
+    public function getAttributes(): void
     {
         $request = $this->createRequest()
             ->withAttribute('a', 1)
@@ -165,7 +179,8 @@ final class ServerRequestTest extends TestCase
 
     // ── Headers (inherited) ──────────────────────────────────────────────
 
-    public function testWithHeaderCaseInsensitive(): void
+    #[Test]
+    public function withHeaderCaseInsensitive(): void
     {
         $request = $this->createRequest();
         $new = $request->withHeader('Content-Type', 'application/json');
@@ -173,7 +188,8 @@ final class ServerRequestTest extends TestCase
         self::assertSame('application/json', $new->getHeaderLine('content-type'));
     }
 
-    public function testWithAddedHeader(): void
+    #[Test]
+    public function withAddedHeader(): void
     {
         $request = $this->createRequest()
             ->withHeader('Accept', 'text/html')
@@ -182,7 +198,8 @@ final class ServerRequestTest extends TestCase
         self::assertSame('text/html, application/json', $request->getHeaderLine('Accept'));
     }
 
-    public function testWithoutHeader(): void
+    #[Test]
+    public function withoutHeader(): void
     {
         $request = $this->createRequest()
             ->withHeader('X-Custom', 'value');
@@ -193,7 +210,8 @@ final class ServerRequestTest extends TestCase
 
     // ── Protocol Version ─────────────────────────────────────────────────
 
-    public function testWithProtocolVersion(): void
+    #[Test]
+    public function withProtocolVersion(): void
     {
         $request = $this->createRequest();
         $new = $request->withProtocolVersion('2.0');
@@ -204,13 +222,15 @@ final class ServerRequestTest extends TestCase
 
     // ── Request Target ───────────────────────────────────────────────────
 
-    public function testGetRequestTargetDefault(): void
+    #[Test]
+    public function getRequestTargetDefault(): void
     {
         $request = $this->createRequest('GET', '/api/users?page=1');
         self::assertSame('/api/users?page=1', $request->getRequestTarget());
     }
 
-    public function testWithRequestTarget(): void
+    #[Test]
+    public function withRequestTarget(): void
     {
         $request = $this->createRequest();
         $new = $request->withRequestTarget('*');
@@ -220,7 +240,8 @@ final class ServerRequestTest extends TestCase
 
     // ── Server Params ────────────────────────────────────────────────────
 
-    public function testServerParamsFromConstructor(): void
+    #[Test]
+    public function serverParamsFromConstructor(): void
     {
         $params = ['SERVER_NAME' => 'example.com', 'SERVER_PORT' => '443'];
         $request = $this->createRequest(serverParams: $params);

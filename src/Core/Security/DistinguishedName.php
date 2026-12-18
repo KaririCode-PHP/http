@@ -11,7 +11,7 @@ namespace KaririCode\Http\Core\Security;
  * the OpenSSL one-line form ("/C=BR/O=Org/CN=name"). An escaped separator
  * stays inside its value, so "O=a\,CN=admin" yields one O and no CN.
  *
- * ARFA 1.3: P1 (pure function). Spec V4.3.3: stateless parser, final.
+ * ARFA 1.3: P1 (pure function). Specification 4.8.1: stateless parser, final.
  *
  * Preconditions: none; text that is not a DN yields the pairs it can read.
  * Spaces at either end of an unquoted value are dropped, escaped ones too.

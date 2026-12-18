@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Core\Message;
 
-use KaririCode\Http\Exception\InvalidMessageException;
+use KaririCode\Http\Exception\InvalidMethodException;
+use KaririCode\Http\Exception\InvalidRequestTargetException;
 use Psr\Http\Message\UriInterface;
 
 /**
@@ -14,7 +15,7 @@ use Psr\Http\Message\UriInterface;
  * §9.1); the request target may not hold whitespace or controls, so a
  * request line built from it cannot gain a second line.
  *
- * ARFA 1.3: P1 (every with*() returns a new request). Spec V4.3.3: trait
+ * ARFA 1.3: P1 (every with*() returns a new request). Specification 4.8.1: trait
  * shared by Request and ServerRequest.
  *
  * Preconditions: the using class also uses MessageState and calls
@@ -61,7 +62,7 @@ trait RequestLine
     public function withRequestTarget(string $requestTarget): static
     {
         if (!HttpGrammar::isRequestTarget($requestTarget)) {
-            throw InvalidMessageException::requestTarget();
+            throw InvalidRequestTargetException::malformed();
         }
 
         $new = clone $this;
@@ -78,7 +79,7 @@ trait RequestLine
     public function withMethod(string $method): static
     {
         if (!HttpGrammar::isToken($method)) {
-            throw InvalidMessageException::method();
+            throw InvalidMethodException::notAToken();
         }
 
         $new = clone $this;
@@ -107,7 +108,7 @@ trait RequestLine
     private function initializeRequestLine(string $method, UriInterface|string $uri): void
     {
         if (!HttpGrammar::isToken($method)) {
-            throw InvalidMessageException::method();
+            throw InvalidMethodException::notAToken();
         }
 
         $this->method = $method;
