@@ -94,6 +94,7 @@ final readonly class HttpClient implements ClientInterface
             restore_error_handler();
         }
 
+        /** @psalm-var list<string>|null $fields PHP keeps the status line and the header lines as strings */
         $fields = http_get_last_response_headers();
 
         if ($handle === false) {
