@@ -117,7 +117,7 @@ final readonly class HttpClient implements ClientInterface
         $body->write($content);
         $body->rewind();
 
-        return $this->response($request, $fields ?? [], $body);
+        return $this->response(request: $request, fields: $fields ?? [], body: $body);
     }
 
     /**

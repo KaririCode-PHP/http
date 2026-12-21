@@ -5,8 +5,8 @@
 
 ## 1. Scope
 
-kariricode/http implements PSR-7 messages, PSR-17 factories and PSR-15
-dispatch for PHP 8.4, with middleware for CORS, client certificates,
+kariricode/http implements PSR-7 messages, PSR-17 factories, PSR-15
+dispatch and a PSR-18 client (§16) for PHP 8.4, with middleware for CORS, client certificates,
 trusted proxies and trailing slashes, a SAPI emitter, and the bridge to
 kariricode/router. Every
 message validates what it holds, so no value can split the wire format
@@ -17,7 +17,7 @@ Dependencies: `kariricode/exception` ^2.0.2 (family bases, code table),
 `kariricode/router` ^6.0 (imported only by `src/Integration`), and the PSR
 interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 `psr/http-server-handler` ^1.0, `psr/http-server-middleware` ^1.0,
-`psr/clock` ^1.0. ext-openssl is suggested for certificate fingerprints.
+`psr/http-client` ^1.0, `psr/clock` ^1.0. ext-openssl is suggested for certificate fingerprints.
 
 ## 2. Types
 
@@ -34,6 +34,7 @@ interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 | `Core\Message\HttpGrammar` | final, static rules | token, field value, request target, version |
 | `Core\Message\Silently` | final, static | runs a filesystem call with warnings turned into return values |
 | `Core\Factory\HttpFactory` | final, PSR-17 | the six factories |
+| `Core\Client\HttpClient` | final readonly, PSR-18 | sends a request through PHP's stream wrappers (§16, ADR-013) |
 | `Core\Handler\MiddlewareDispatcher` | final, PSR-15 handler | middleware queue in front of a fallback |
 | `Core\Handler\MiddlewareStep` | final readonly, PSR-15 handler | one immutable step of a queue |
 | `Core\Middleware\CorsMiddleware` | final, PSR-15 | CORS preflights and response headers (§8) |
@@ -60,8 +61,9 @@ interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 | `Exception\InvalidUriException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode` | the base of 1720–1723 |
 | `Exception\StreamException` | abstract, `\RuntimeException`, `CarriesErrorCode` | the base of 1730–1735 |
 | `Exception\UploadedFileException` | abstract, `\RuntimeException`, `CarriesErrorCode` | the base of 1740–1742 |
-| `Exception\InvalidConfigurationException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode`, Configuration | the base of 1760–1766 |
-| `Exception\…Exception` | 34 final classes, one per code, each in one family | the failures; §14 lists them |
+| `Exception\InvalidConfigurationException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode`, Configuration | the base of 1760–1767 |
+| `Exception\ClientException` | abstract, `\RuntimeException`, `CarriesErrorCode`, PSR-18 | the base of 1780–1782 (ADR-013) |
+| `Exception\…Exception` | 38 final classes, one per code, each in one family | the failures; §14 lists them |
 
 ## 3. Messages
 
@@ -274,6 +276,10 @@ against its state, and the settings, `Runtime` for a resource that failed.
 | HTTP_1764 | `InvalidBufferSizeException` | `InvalidConfigurationException` | Configuration | `belowOneByte()` |
 | HTTP_1765 | `InvalidVerifyDepthException` | `InvalidConfigurationException` | Configuration | `belowOne()` |
 | HTTP_1766 | `UnresolvableMiddlewareException` | `InvalidConfigurationException` | Configuration | `notPsr15()` |
+| HTTP_1767 | `InvalidTimeoutException` | `InvalidConfigurationException` | Configuration | `notPositive()` |
+| HTTP_1780 | `UnsendableRequestException` | `ClientException` | Configuration | `withoutHost()`, `unsupportedScheme()`, `unsupportedProtocolVersion()` |
+| HTTP_1781 | `NetworkFailureException` | `ClientException` | Runtime | `unreachable()`, `noAnswer()`, `timedOut()`, `cutShort()` |
+| HTTP_1782 | `UnparsableResponseException` | `ClientException` | Protocol | `withoutStatusLine()`, `malformedHeader()`, `rejected()` |
 
 ## 15. Trusted proxies
 
@@ -291,3 +297,20 @@ stops the walk with an unknown client. The client's address is the
 forwarded); the scheme (http or https) and the host (a name, IPv4 or an
 IPv6 literal, port 1–65535) move the URI, and Host with it; when either
 moves, the port is the forwarded one or the scheme's default.
+
+## 16. Client
+
+`HttpClient` sends a PSR-7 request and returns the answer as a PSR-7
+response (PSR-18), through PHP's http and https stream wrappers (ADR-013).
+The request URI names a host, with http or https, and the version is
+HTTP/1.0 or HTTP/1.1, or nothing is sent (1780). A Content-Length the request
+carries is dropped; PHP writes one from the body it sends.
+
+The answer comes back as the server gave it: 4xx and 5xx are responses, a
+redirect is returned and not followed, and PHP skips interim 1xx answers, so
+the status is 200 or more. The body is read to the end and kept in memory.
+No connection, no answer, a read past the timeout or a body shorter than its
+Content-Length (outside HEAD, 204 and 304) is a network failure (1781); a
+status line or a field a PSR-7 response cannot hold is an unparsable response
+(1782). One timeout bounds the connection and each read (1767 when it is not
+positive); TLS verifies the peer and its name, as PHP does by default.

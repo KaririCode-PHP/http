@@ -6,6 +6,7 @@ namespace KaririCode\Http\Tests\Unit\Exception;
 
 use KaririCode\Contract\Exception\ExceptionInterface;
 use KaririCode\Exception\Category;
+use KaririCode\Http\Core\Message\Request;
 use KaririCode\Http\Exception\CorsWildcardWithCredentialsException;
 use KaririCode\Http\Exception\EmitterException;
 use KaririCode\Http\Exception\HttpCode;
@@ -25,18 +26,22 @@ use KaririCode\Http\Exception\InvalidStatusCodeException;
 use KaririCode\Http\Exception\InvalidStreamModeException;
 use KaririCode\Http\Exception\InvalidStreamResourceException;
 use KaririCode\Http\Exception\InvalidTargetPathException;
+use KaririCode\Http\Exception\InvalidTimeoutException;
 use KaririCode\Http\Exception\InvalidTrustedProxyException;
 use KaririCode\Http\Exception\InvalidUploadedFilesException;
 use KaririCode\Http\Exception\InvalidVerifyDepthException;
 use KaririCode\Http\Exception\NegativeMaxAgeException;
+use KaririCode\Http\Exception\NetworkFailureException;
 use KaririCode\Http\Exception\StreamDetachedException;
 use KaririCode\Http\Exception\StreamNotReadableException;
 use KaririCode\Http\Exception\StreamNotSeekableException;
 use KaririCode\Http\Exception\StreamNotWritableException;
 use KaririCode\Http\Exception\StreamOpenFailedException;
 use KaririCode\Http\Exception\StreamOperationFailedException;
+use KaririCode\Http\Exception\UnparsableResponseException;
 use KaririCode\Http\Exception\UnparsableUriException;
 use KaririCode\Http\Exception\UnresolvableMiddlewareException;
+use KaririCode\Http\Exception\UnsendableRequestException;
 use KaririCode\Http\Exception\UnsupportedRequestException;
 use KaririCode\Http\Exception\UploadAlreadyMovedException;
 use KaririCode\Http\Exception\UploadErrorException;
@@ -88,12 +93,95 @@ use ReflectionMethod;
 #[CoversClass(UploadAlreadyMovedException::class)]
 #[CoversClass(UploadErrorException::class)]
 #[CoversClass(UploadMoveFailedException::class)]
+#[CoversClass(InvalidTimeoutException::class)]
+#[CoversClass(NetworkFailureException::class)]
+#[CoversClass(UnparsableResponseException::class)]
+#[CoversClass(UnsendableRequestException::class)]
 final class NamedConstructorsTest extends TestCase
 {
     /** @return array<string, array{\Closure(): ExceptionInterface, HttpCode, Category, string, array<string, mixed>}> */
     public static function namedConstructors(): array
     {
+        $request = new Request('GET', 'https://example.com/');
+
         return [
+            'InvalidTimeoutException::notPositive' => [
+                static fn(): ExceptionInterface => InvalidTimeoutException::notPositive(timeout: -1.0),
+                HttpCode::InvalidTimeout,
+                Category::Configuration,
+                '[HTTP_1767] A client timeout must be a positive number of seconds.',
+                ['timeout' => -1.0],
+            ],
+            'UnsendableRequestException::withoutHost' => [
+                static fn(): ExceptionInterface => UnsendableRequestException::withoutHost(request: $request),
+                HttpCode::UnsendableRequest,
+                Category::Configuration,
+                '[HTTP_1780] The client sends a request only to a URI that names a host.',
+                ['request' => $request],
+            ],
+            'UnsendableRequestException::unsupportedScheme' => [
+                static fn(): ExceptionInterface => UnsendableRequestException::unsupportedScheme(request: $request),
+                HttpCode::UnsendableRequest,
+                Category::Configuration,
+                '[HTTP_1780] The client sends http and https requests only.',
+                ['request' => $request],
+            ],
+            'UnsendableRequestException::unsupportedProtocolVersion' => [
+                static fn(): ExceptionInterface => UnsendableRequestException::unsupportedProtocolVersion(request: $request),
+                HttpCode::UnsendableRequest,
+                Category::Configuration,
+                '[HTTP_1780] The client sends HTTP/1.0 and HTTP/1.1 requests only.',
+                ['request' => $request],
+            ],
+            'NetworkFailureException::unreachable' => [
+                static fn(): ExceptionInterface => NetworkFailureException::unreachable(request: $request, cause: 'Connection refused'),
+                HttpCode::NetworkFailure,
+                Category::Runtime,
+                '[HTTP_1781] The client could not connect to the server.',
+                ['request' => $request, 'cause' => 'Connection refused'],
+            ],
+            'NetworkFailureException::noAnswer' => [
+                static fn(): ExceptionInterface => NetworkFailureException::noAnswer(request: $request),
+                HttpCode::NetworkFailure,
+                Category::Runtime,
+                '[HTTP_1781] The server sent no HTTP response before the connection closed or timed out.',
+                ['request' => $request, 'cause' => ''],
+            ],
+            'NetworkFailureException::timedOut' => [
+                static fn(): ExceptionInterface => NetworkFailureException::timedOut(request: $request),
+                HttpCode::NetworkFailure,
+                Category::Runtime,
+                '[HTTP_1781] The response body did not arrive within the timeout.',
+                ['request' => $request, 'cause' => ''],
+            ],
+            'NetworkFailureException::cutShort' => [
+                static fn(): ExceptionInterface => NetworkFailureException::cutShort(request: $request),
+                HttpCode::NetworkFailure,
+                Category::Runtime,
+                '[HTTP_1781] The connection closed before the response body reached its Content-Length.',
+                ['request' => $request, 'cause' => ''],
+            ],
+            'UnparsableResponseException::withoutStatusLine' => [
+                static fn(): ExceptionInterface => UnparsableResponseException::withoutStatusLine(),
+                HttpCode::UnparsableResponse,
+                Category::Protocol,
+                '[HTTP_1782] The response has no status line with a version and a three-digit code.',
+                [],
+            ],
+            'UnparsableResponseException::malformedHeader' => [
+                static fn(): ExceptionInterface => UnparsableResponseException::malformedHeader(),
+                HttpCode::UnparsableResponse,
+                Category::Protocol,
+                '[HTTP_1782] A response header line has no colon.',
+                [],
+            ],
+            'UnparsableResponseException::rejected' => [
+                static fn(): ExceptionInterface => UnparsableResponseException::rejected(previous: InvalidHeaderValueException::notFieldContent(headerName: 'X-Bad')),
+                HttpCode::UnparsableResponse,
+                Category::Protocol,
+                '[HTTP_1782] The response carries a status or a header field a PSR-7 message cannot hold.',
+                [],
+            ],
             'InvalidHeaderNameException::notAToken' => [
                 static fn(): ExceptionInterface => InvalidHeaderNameException::notAToken(),
                 HttpCode::InvalidHeaderName,
@@ -399,7 +487,7 @@ final class NamedConstructorsTest extends TestCase
             }
 
             foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-                if ($method->getDeclaringClass()->getName() === $class->getName()) {
+                if ($method->isStatic() && $method->getDeclaringClass()->getName() === $class->getName()) {
                     $named[] = $class->getShortName() . '::' . $method->getName();
                 }
             }

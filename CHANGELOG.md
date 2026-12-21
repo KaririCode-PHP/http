@@ -6,6 +6,18 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `HttpClient`, a PSR-18 client over PHP's http and https stream wrappers:
+  4xx and 5xx come back as responses, redirects are not followed, interim
+  answers are skipped and a body shorter than its Content-Length is a
+  network failure (SPEC-001 §16, ADR-013).
+- `ClientException` and its failures: `UnsendableRequestException` (1780),
+  `NetworkFailureException` (1781) and `UnparsableResponseException` (1782);
+  `InvalidTimeoutException` (1767) for a timeout that is not positive.
+- `psr/http-client` ^1.0 is required and `psr/http-client-implementation`
+  provided.
+
 ## [6.1.0] — 2026-12-18
 
 Routing answers as HTTP says, and the client a trusted proxy forwards
