@@ -197,16 +197,22 @@ final readonly class HttpClient implements ClientInterface
             throw UnparsableResponseException::rejected(previous: $invalid);
         }
 
-        $declared = $response->getHeaderLine('Content-Length');
-
-        if (ctype_digit($declared)
-            && $request->getMethod() !== 'HEAD'
-            && !in_array(needle: $response->getStatusCode(), haystack: [204, 304], strict: true)
-            && ($body->getSize() ?? 0) < (int) $declared) {
+        if (self::isCutShort(request: $request, response: $response, body: $body)) {
             throw NetworkFailureException::cutShort(request: $request);
         }
 
         return $response;
+    }
+
+    /** Whether the body stopped before the Content-Length of an answer that carries a body (RFC 9112 §6.3). */
+    private static function isCutShort(RequestInterface $request, ResponseInterface $response, Stream $body): bool
+    {
+        $declared = $response->getHeaderLine('Content-Length');
+
+        return ctype_digit($declared)
+            && $request->getMethod() !== 'HEAD'
+            && !in_array(needle: $response->getStatusCode(), haystack: [204, 304], strict: true)
+            && ($body->getSize() ?? 0) < (int) $declared;
     }
 
     /** The reason PHP gave for a failed open, without the URL it names before it. */
