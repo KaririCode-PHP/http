@@ -8,7 +8,7 @@
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
 [![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
-PSR-7 messages, PSR-17 factories and PSR-15 dispatch, with CORS, mTLS, trusted proxies and a handler backed by kariricode/router.
+PSR-7 messages, PSR-17 factories, PSR-15 dispatch and a PSR-18 client, with CORS, mTLS, trusted proxies and a handler backed by kariricode/router.
 
 Every message validates what it holds, so a header value, method or reason
 phrase cannot split the response on the wire. A SAPI emitter writes the
@@ -21,6 +21,7 @@ middleware and handler.
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Client](#client)
 - [Problem details](#problem-details)
 - [CORS](#cors)
 - [Client certificates (mTLS)](#client-certificates-mtls)
@@ -154,6 +155,24 @@ $head = $handler->handle(new ServerRequest('HEAD', '/orders/7'));
 echo '[', $head->getBody(), '] ', $head->getHeaderLine('Content-Length'), "\n";
 // [] 8
 ```
+
+## Client
+
+`HttpClient` sends a PSR-7 request through PHP's http and https stream
+wrappers and returns the answer as a PSR-7 response (PSR-18):
+
+```php
+use KaririCode\Http\Core\Client\HttpClient;
+use KaririCode\Http\Core\Message\Request;
+
+$client = new HttpClient(timeout: 5.0);
+$response = $client->sendRequest(new Request('GET', 'https://example.com/health'));
+```
+
+A 4xx or 5xx is a response, a redirect is returned and not followed, and the
+body is read into memory. A request it cannot send is 1780, a network failure
+1781 and an answer it cannot read 1782, all under `ClientException`
+([ADR-013](docs/adr/ADR-013-http-client.md)).
 
 ## Problem details
 
@@ -292,7 +311,8 @@ echo (new TrustedProxyMiddleware(['10.0.0.0/8']))->process($request, $handler)->
 
 - The exceptions carry no HTTP status: a failure's status comes from its category, as Specification ADR-001 sets and `ProblemDetails` encodes ([ADR-003](docs/adr/ADR-003-exception-families-and-code-block.md), [ADR-008](docs/adr/ADR-008-problem-details.md)).
 - Messages are immutable but the body stream is shared between copies, as PSR-7 intends: reading one copy's body moves the others' position ([ADR-001](docs/adr/ADR-001-psr-messages.md)).
-- There is no HTTP server or client here: the package gives PSR-7, PSR-15 and PSR-17 building blocks to the runtime that serves them.
+- There is no HTTP server here: the package gives PSR-7, PSR-15 and PSR-17 building blocks to the runtime that serves requests.
+- `HttpClient` keeps the whole body in memory, speaks HTTP/1.0 and HTTP/1.1 only, does not follow redirects and has no proxy setting; a body sent without Content-Type goes out as application/x-www-form-urlencoded, PHP's default ([ADR-013](docs/adr/ADR-013-http-client.md)).
 - A middleware name that does not resolve fails the request; it is never skipped, since it may be a security control ([ADR-002](docs/adr/ADR-002-router-integration.md)).
 
 ## Errors
@@ -307,7 +327,7 @@ calling code passed or a setting is `Configuration`, a resource that failed is
 `Runtime`. Messages name the rule and never repeat a value the client or the
 configuration gave: that is typed data on the failure (`$headerName`, `$mode`,
 `$origin`, `$proxy`, …). PSR-7 asks for `\InvalidArgumentException` and
-`\RuntimeException`, so the five abstract bases extend those types and carry
+`\RuntimeException`, so the six abstract bases extend those types and carry
 the code through `CarriesErrorCode`; a `catch` of the 5.x names keeps working
 ([ADR-009](docs/adr/ADR-009-one-class-per-failure.md)).
 
@@ -347,6 +367,10 @@ the code through `CarriesErrorCode`; a `catch` of the 5.x names keeps working
 | HTTP_1764 | `InvalidBufferSizeException` | `InvalidConfigurationException` | Configuration | `belowOneByte()` |
 | HTTP_1765 | `InvalidVerifyDepthException` | `InvalidConfigurationException` | Configuration | `belowOne()` |
 | HTTP_1766 | `UnresolvableMiddlewareException` | `InvalidConfigurationException` | Configuration | `notPsr15()` |
+| HTTP_1767 | `InvalidTimeoutException` | `InvalidConfigurationException` | Configuration | `notPositive()` |
+| HTTP_1780 | `UnsendableRequestException` | `ClientException` | Configuration | `withoutHost()`, `unsupportedScheme()`, `unsupportedProtocolVersion()` |
+| HTTP_1781 | `NetworkFailureException` | `ClientException` | Runtime | `unreachable()`, `noAnswer()`, `timedOut()`, `cutShort()` |
+| HTTP_1782 | `UnparsableResponseException` | `ClientException` | Protocol | `withoutStatusLine()`, `malformedHeader()`, `rejected()` |
 
 ## Upgrading from 6.0
 

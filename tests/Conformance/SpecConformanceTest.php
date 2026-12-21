@@ -16,6 +16,7 @@ use KaririCode\Exception\ConfigurationException;
 use KaririCode\Exception\ErrorCode;
 use KaririCode\Exception\RuntimeException;
 use KaririCode\Exception\ValidationException;
+use KaririCode\Http\Exception\ClientException;
 use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidConfigurationException;
 use KaririCode\Http\Exception\InvalidMessageException;
@@ -65,6 +66,7 @@ final class SpecConformanceTest extends TestCase
      * The SPL type each base keeps:
      */
     private const array EXCEPTION_BASES = [
+        ClientException::class => \RuntimeException::class,
         InvalidConfigurationException::class => \InvalidArgumentException::class,
         InvalidMessageException::class => \InvalidArgumentException::class,
         InvalidUriException::class => \InvalidArgumentException::class,
@@ -103,7 +105,7 @@ final class SpecConformanceTest extends TestCase
         }
 
         self::assertSame([], $found);
-        self::assertCount(72, self::types(), 'src/ holds the 72 types of SPEC-001 §2');
+        self::assertCount(78, self::types(), 'src/ holds the 78 types of SPEC-001 §2');
     }
 
     #[Test]
@@ -270,6 +272,10 @@ final class SpecConformanceTest extends TestCase
                     continue;
                 }
 
+                if (!$method->isStatic() && in_array($method->getName(), self::psrMethods($method->getDeclaringClass()), true)) {
+                    continue; // an accessor a PSR interface declares, as PSR-18's getRequest()
+                }
+
                 self::assertTrue($method->isStatic(), $type->getName() . '::' . $method->getName() . ' is a named constructor');
                 // PHP 8.5 reports a self return type by the resolved class name.
                 self::assertContains((string) $method->getReturnType(), ['self', $type->getName()]);
@@ -343,7 +349,7 @@ final class SpecConformanceTest extends TestCase
     public function adrsFollowTheCanonicalSections(): void
     {
         $adrs = glob(self::ROOT . '/docs/adr/ADR-[0-9][0-9][0-9]-*.md') ?: [];
-        self::assertCount(12, $adrs);
+        self::assertCount(13, $adrs);
 
         foreach ($adrs as $adr) {
             preg_match_all('/^## (.+)$/m', (string) file_get_contents($adr), $sections);
@@ -407,6 +413,7 @@ final class SpecConformanceTest extends TestCase
                 'kariricode/exception' => '^2.1',
                 'kariricode/router' => '^6.0',
                 'psr/clock' => '^1.0',
+                'psr/http-client' => '^1.0',
                 'psr/http-factory' => '^1.1',
                 'psr/http-message' => '^2.0',
                 'psr/http-server-handler' => '^1.0',

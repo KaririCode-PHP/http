@@ -19,7 +19,8 @@ use KaririCode\Exception\ErrorCode;
  *     1730–1739  streams
  *     1740–1749  uploaded files
  *     1750–1759  the SAPI emitter
- *     1760–1779  configuration (CORS, trusted proxies, buffers, TLS)
+ *     1760–1779  configuration (CORS, trusted proxies, buffers, TLS, timeouts)
+ *     1780–1789  the client (PSR-18)
  *
  * Preconditions: a code is stable API (registry rule 4). A case is never
  * renumbered and a retired value is never reused.
@@ -79,6 +80,10 @@ enum HttpCode: int implements ErrorCode
     case InvalidBufferSize = 1764;
     case InvalidVerifyDepth = 1765;
     case UnresolvableMiddleware = 1766;
+    case InvalidTimeout = 1767;
+    case UnsendableRequest = 1780;
+    case NetworkFailure = 1781;
+    case UnparsableResponse = 1782;
 
     #[\Override]
     public static function prefix(): string

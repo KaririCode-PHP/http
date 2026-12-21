@@ -50,6 +50,7 @@ final class CodeBlockRegistryTest extends TestCase
             'uploaded files' => [1740, 1749],
             'SAPI emitter' => [1750, 1759],
             'configuration' => [1760, 1779],
+            'the client' => [1780, 1789],
         ];
 
         foreach (HttpCode::cases() as $case) {

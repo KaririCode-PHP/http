@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace KaririCode\Http\Tests\Conformance;
 
 use Closure;
+use KaririCode\Http\Core\Message\Request;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionClass;
@@ -350,6 +352,7 @@ final class ExceptionShapeTest extends TestCase
             class_exists($name) && is_a($name, Throwable::class, allow_string: true) && (new ReflectionClass($name))->isInternal()
                 => static fn(): object => (new ReflectionClass($name))->newInstance('sample'),
             (class_exists($name) || interface_exists($name)) && is_a($name, Throwable::class, allow_string: true) => self::packageFailure($name),
+            $name === RequestInterface::class => static fn(): RequestInterface => new Request('GET', 'https://example.com/'),
             \array_key_exists($name, self::valueSamples()) => static fn(): mixed => new \ReflectionMethod($name, 'of')->invoke(null, self::valueSamples()[$name]),
             class_exists($name) && self::builtFromBuiltins($name) => static fn(): object => (new ReflectionClass($name))->newInstanceArgs(self::builtinArguments($name)),
             default => null,
