@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.2.0] — 2026-12-21
+
 ### Added
 
 - `HttpClient`, a PSR-18 client over PHP's http and https stream wrappers:
@@ -17,6 +19,14 @@ follows [Semantic Versioning](https://semver.org/).
   `InvalidTimeoutException` (1767) for a timeout that is not positive.
 - `psr/http-client` ^1.0 is required and `psr/http-client-implementation`
   provided.
+
+## [6.1.1] — 2026-12-20
+
+### Changed
+
+- SECURITY.md: private vulnerability reports go to security@kariricode.org,
+  and a "Policy boundaries" section states what the policy covers.
+  Documentation only; no runtime changes.
 
 ## [6.1.0] — 2026-12-18
 
@@ -280,7 +290,10 @@ before publication; the fixes below were found on the way.
   registry tests, SBOM, ADR-001 to ADR-007, SPEC-001, the quality report and
   the security policy.
 
-[Unreleased]: https://github.com/KaririCode-PHP/http/compare/v6.0.1...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/http/compare/v6.2.0...HEAD
+[6.2.0]: https://github.com/KaririCode-PHP/http/compare/v6.1.1...v6.2.0
+[6.1.1]: https://github.com/KaririCode-PHP/http/compare/v6.1.0...v6.1.1
+[6.1.0]: https://github.com/KaririCode-PHP/http/compare/v6.0.1...v6.1.0
 [6.0.1]: https://github.com/KaririCode-PHP/http/compare/v6.0.0...v6.0.1
 [6.0.0]: https://github.com/KaririCode-PHP/http/compare/v4.0.0...v6.0.0
 [4.0.0]: https://github.com/KaririCode-PHP/http/releases/tag/v4.0.0
