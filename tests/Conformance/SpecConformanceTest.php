@@ -272,7 +272,7 @@ final class SpecConformanceTest extends TestCase
                     continue;
                 }
 
-                if (!$method->isStatic() && in_array($method->getName(), self::psrMethods($type), true)) {
+                if (!$method->isStatic() && in_array($method->getName(), self::psrMethods($method->getDeclaringClass()), true)) {
                     continue; // an accessor a PSR interface declares, as PSR-18's getRequest()
                 }
 

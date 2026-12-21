@@ -19,7 +19,7 @@ if ($server === false) {
     exit(1);
 }
 
-while (true) {
+for (;;) {
     $connection = @stream_socket_accept($server, -1);
 
     if ($connection === false) {
