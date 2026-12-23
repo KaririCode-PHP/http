@@ -49,6 +49,19 @@ trace. It also described a PSR-11 dependency the code did not have.
 - A result with `isFallback` runs the fallback route like any other and
   answers 404.
 
+## Amendment — leading slashes (2026-12-23)
+
+- After 6.0.2 the router matches the path as given: `//x` is not `/x`, and
+  `TrailingSlashPolicy::Redirect` gives no redirect for a path that starts
+  with `//` (router ADR-006, second amendment). This replaces "the router
+  collapses leading slashes" above; the Location still never names a host.
+- `TrailingSlashMiddleware` follows the same rule when it rewrites: it
+  removes trailing slashes only, so `//admin/` continues as `//admin`. It
+  used to continue as `/admin`, a path that a middleware in front of it,
+  deciding by the path, had not seen. In a redirect the leading slashes
+  still collapse: the client sends a new request, which every middleware
+  sees.
+
 ## Consequences
 
 - The router stays free of PSR-7; only `src/Integration` imports it, and the

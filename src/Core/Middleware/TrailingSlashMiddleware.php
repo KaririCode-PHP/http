@@ -17,7 +17,9 @@ use Psr\Http\Server\RequestHandlerInterface;
  * continue with the path rewritten. The Location is a path, not a URI: it
  * names no host, so a forged Host header cannot reach it, and leading
  * slashes collapse to one, so "//evil.example/" cannot become the
- * protocol-relative "//evil.example".
+ * protocol-relative "//evil.example". A rewritten path keeps its extra
+ * leading slashes: "//admin/" continues as "//admin", never as "/admin",
+ * which a middleware in front of this one did not see.
  *
  * ARFA 1.3: P2 (a stage in front of routing). Specification 4.8.1: final,
  * stateless.
@@ -57,14 +59,17 @@ final class TrailingSlashMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        $trimmed = '/' . ltrim(rtrim($path, '/'), '/');
+        $trimmed = rtrim($path, '/');
 
         if ($this->redirect && in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
+            $location = '/' . ltrim($trimmed, '/');
             $query = $uri->getQuery();
 
-            return new Response(301, headers: ['Location' => $query === '' ? $trimmed : $trimmed . '?' . $query]);
+            return new Response(301, headers: ['Location' => $query === '' ? $location : $location . '?' . $query]);
         }
 
-        return $handler->handle($request->withUri($uri->withPath($trimmed), true));
+        $rewritten = str_starts_with($trimmed, '/') ? $trimmed : '/' . $trimmed;
+
+        return $handler->handle($request->withUri($uri->withPath($rewritten), true));
     }
 }
