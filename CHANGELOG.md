@@ -6,6 +6,21 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- `TrailingSlashMiddleware` keeps the extra leading slashes of a path it
+  rewrites (`redirect: false`, or a method other than GET and HEAD):
+  `//admin/` continues as `//admin`. It used to continue as `/admin`, so a
+  middleware in front of it that decides by the path could be bypassed with
+  the other spelling. A redirect still collapses them (ADR-002, amendment).
+  Up to 6.0.2, kariricode/router itself matches `//admin` as `/admin`; the
+  bypass is closed only with the router release that follows it.
+
+### Changed
+
+- SECURITY.md describes the redirect of the router with and without the
+  collapse of leading slashes, and the suite passes with both.
+
 ## [6.2.0] — 2026-12-21
 
 ### Added

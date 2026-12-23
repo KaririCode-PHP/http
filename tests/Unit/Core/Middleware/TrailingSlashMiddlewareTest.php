@@ -83,9 +83,25 @@ final class TrailingSlashMiddlewareTest extends TestCase
     }
 
     #[Test]
+    public function aRewrittenPathKeepsItsExtraLeadingSlashes(): void
+    {
+        $paths = ['//admin/' => '//admin', '///admin/users//' => '///admin/users', '//' => '/', '///' => '/'];
+
+        foreach ($paths as $path => $rewritten) {
+            foreach ([['GET', false], ['POST', false], ['POST', true]] as [$method, $redirect]) {
+                $handler = new RecordingHandler();
+
+                (new TrailingSlashMiddleware($redirect))->process(new ServerRequest($method, 'https://example.com' . $path), $handler);
+
+                self::assertSame($rewritten, $handler->last()->getUri()->getPath(), $method . ' ' . $path);
+            }
+        }
+    }
+
+    #[Test]
     public function pathsWithoutATrailingSlashPassUntouched(): void
     {
-        foreach (['https://example.com/', 'https://example.com/users', 'https://example.com'] as $uri) {
+        foreach (['https://example.com/', 'https://example.com/users', 'https://example.com//users', 'https://example.com'] as $uri) {
             $handler = new RecordingHandler();
             $request = new ServerRequest('GET', $uri);
 

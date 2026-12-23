@@ -215,7 +215,12 @@ final class RouterRequestHandlerTest extends TestCase
         $routes = (new RouteRegistry(trailingSlash: TrailingSlashPolicy::Redirect))->get('/{slug}', 'record');
         $handler = $this->handler($routes);
 
-        self::assertSame('/evil.example', $handler->handle(new ServerRequest('GET', 'https://example.com//evil.example/'))->getHeaderLine('Location'));
+        foreach (['//evil.example/', '///evil.example//'] as $path) {
+            $location = $handler->handle(new ServerRequest('GET', 'https://example.com' . $path))->getHeaderLine('Location');
+
+            self::assertContains($location, ['', '/evil.example'], $path . ': no redirect (router after 6.0.2) or a path with one leading "/" (up to 6.0.2)');
+        }
+
         self::assertSame('/%5Cevil.example', $handler->handle(new ServerRequest('GET', 'https://example.com/\\evil.example/'))->getHeaderLine('Location'));
     }
 
