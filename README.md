@@ -434,7 +434,7 @@ The 71 public types tagged `@api` are covered: within 6.x, a release does not re
 
 ```bash
 composer install
-kcode init          # KaririCode Devkit 1.9.0: installs the pinned toolchain into .kcode/
+kcode init          # KaririCode Devkit 1.14.0: installs the pinned toolchain into .kcode/
 composer check      # style, PHPStan (max), Psalm (1), complexity, tests, mutation
 composer security   # composer audit (runtime and toolchain), secret scan
 composer perf-cachegrind  # instruction counts of the lanes http-message and http-dispatch (§13.4; needs Valgrind)
