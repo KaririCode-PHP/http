@@ -23,6 +23,8 @@ follows [Semantic Versioning](https://semver.org/).
   Remove the abandoned engineering dependency without runtime changes.
 - Extract two conformance-test predicates to meet the existing cognitive
   ceiling without changing assertions or coverage.
+- Make the runnable HTTP client example independent of external DNS and
+  services by using the existing real loopback fixture.
 - SECURITY.md describes the redirect of the router with and without the
   collapse of leading slashes, and the suite passes with both.
 

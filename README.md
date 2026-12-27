@@ -159,14 +159,28 @@ echo '[', $head->getBody(), '] ', $head->getHeaderLine('Content-Length'), "\n";
 ## Client
 
 `HttpClient` sends a PSR-7 request through PHP's http and https stream
-wrappers and returns the answer as a PSR-7 response (PSR-18):
+wrappers and returns the answer as a PSR-7 response (PSR-18). The runnable
+example uses the repository's existing loopback test server after
+`composer install`; it requires no external service. In application code,
+pass your service's URI instead of the fixture URL.
 
 ```php
 use KaririCode\Http\Core\Client\HttpClient;
 use KaririCode\Http\Core\Message\Request;
+use KaririCode\Http\Tests\Support\LoopbackServer;
 
-$client = new HttpClient(timeout: 5.0);
-$response = $client->sendRequest(new Request('GET', 'https://example.com/health'));
+$server = LoopbackServer::start();
+try {
+    $client = new HttpClient(timeout: 5.0);
+    $response = $client->sendRequest(new Request('GET', $server->url('/http10')));
+    if ($response->getStatusCode() !== 200 || (string) $response->getBody() !== 'ok') {
+        throw new RuntimeException('Unexpected loopback response.');
+    }
+    echo $response->getStatusCode(), ' ', (string) $response->getBody(), "\n";
+    // 200 ok
+} finally {
+    $server->stop();
+}
 ```
 
 A 4xx or 5xx is a response, a redirect is returned and not followed, and the
