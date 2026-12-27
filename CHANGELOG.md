@@ -25,6 +25,13 @@ follows [Semantic Versioning](https://semver.org/).
   ceiling without changing assertions or coverage.
 - Make the runnable HTTP client example independent of external DNS and
   services by using the existing real loopback fixture.
+- Recalibrate the unchanged instruction workload from main
+  `e03b6a41dec6175c3c95ea3fbf73c0368faed357`, with the historical PHP
+  8.4.28 and Valgrind 3.24.0. Same-path main and migration measurements
+  agree exactly: message OPcache/JIT 196,498,580/146,148,471 and
+  dispatch OPcache/JIT 72,899,235/56,623,355. The historical OPcache
+  measurements exceeded the existing 1% budget on main itself; the
+  workload and tolerance are unchanged.
 - SECURITY.md describes the redirect of the router with and without the
   collapse of leading slashes, and the suite passes with both.
 
