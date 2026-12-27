@@ -21,6 +21,8 @@ follows [Semantic Versioning](https://semver.org/).
 - Adopt the signed, admitted DevKit 1.14.0 with first-party E-099
   cognitive complexity checks and unchanged analysis scope and ceilings.
   Remove the abandoned engineering dependency without runtime changes.
+- Extract two conformance-test predicates to meet the existing cognitive
+  ceiling without changing assertions or coverage.
 - SECURITY.md describes the redirect of the router with and without the
   collapse of leading slashes, and the suite passes with both.
 
