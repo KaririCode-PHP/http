@@ -32,8 +32,26 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Example:
  *
- *     $app->pipe(new TrailingSlashMiddleware());          // 301 for GET /users/
- *     $app->pipe(new TrailingSlashMiddleware(redirect: false)); // rewrite only
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Core\Middleware\TrailingSlashMiddleware;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $controller = new class implements RequestHandlerInterface {
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         return new Response(200);
+ *     }
+ * };
+ * $request = new ServerRequest('GET', 'https://shop.example.com/orders/?page=2');
+ * $response = (new TrailingSlashMiddleware())->process($request, $controller);
+ *
+ * assert($response->getStatusCode() === 301);
+ * assert($response->getHeaderLine('Location') === '/orders?page=2');
+ * ```
  *
  * References: RFC 9110 §15.4.2 (301) and §10.2.2 (Location may be a
  * relative reference); RFC 3986 §4.2 and §6.2.4; OWASP Unvalidated

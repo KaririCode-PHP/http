@@ -35,7 +35,9 @@ use Psr\Http\Server\RequestHandlerInterface;
  * Preconditions: TLS terminates at the web server, which verifies the chain
  * against the client CA and exports SSL_CLIENT_* (mod_ssl +StdEnvVars
  * +ExportCertData; nginx fastcgi_param), or at a proxy listed in
- * $config->trustedProxies that overwrites the X-SSL-Client-* headers.
+ * $config->trustedProxies. That proxy sets or removes each header this class
+ * reads, and drops names with an underscore: what it leaves is the client's
+ * (ADR-007, amendment).
  *
  * Thread-safety: stateless; safe to share.
  *
@@ -43,13 +45,37 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Example:
  *
- *     $app->pipe(new ClientCertificateMiddleware(
- *         TlsConfiguration::mutual($cert, $key, $clientCa)->withTrustedProxies(['10.0.0.0/8']),
- *     ));
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Core\Message\Stream;
+ * use KaririCode\Http\Core\Middleware\ClientCertificateMiddleware;
+ * use KaririCode\Http\Core\Security\TlsConfiguration;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $tls = TlsConfiguration::mutual('server.pem', 'server.key', 'clients-ca.pem');
+ * $handler = new class implements RequestHandlerInterface {
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         $client = $request->getAttribute(ClientCertificateMiddleware::ATTRIBUTE_KEY);
+ *         return new Response(200, body: Stream::fromString($client->commonName()));
+ *     }
+ * };
+ * $server = ['SSL_CLIENT_VERIFY' => 'SUCCESS', 'SSL_CLIENT_S_DN' => 'CN=billing,O=Acme'];
+ * $request = new ServerRequest('GET', '/invoices', serverParams: $server);
+ * $middleware = new ClientCertificateMiddleware($tls);
+ *
+ * assert((string) $middleware->process($request, $handler)->getBody() === 'billing');
+ * $anonymous = new ServerRequest('GET', '/invoices');
+ * assert($middleware->process($anonymous, $handler)->getStatusCode() === 403);
+ * ```
  *
  * References: RFC 8446 §4.4.2 (client Certificate); Apache mod_ssl
  * environment variables; nginx ngx_http_ssl_module ($ssl_client_verify);
- * OWASP Transport Layer Security Cheat Sheet; ADR-007.
+ * OWASP Transport Layer Security Cheat Sheet; OWASP ASVS 5.0 V4.1.3 and
+ * V12.1.3; ADR-007.
  *
  * @see https://httpd.apache.org/docs/current/mod/mod_ssl.html#envvars
  *

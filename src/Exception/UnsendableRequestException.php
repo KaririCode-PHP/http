@@ -10,7 +10,8 @@ use Psr\Http\Message\RequestInterface;
 
 /**
  * A request the client would not send: its URI names no host, its scheme
- * is not http or https, or its version is not HTTP/1.0 or HTTP/1.1.
+ * is not http or https, its version is not HTTP/1.0 or HTTP/1.1, or its
+ * method, target or header fields are out of the grammar of HTTP.
  *
  * One final class per failure (KaririCode Specification 4.8.1 §8.4,
  * ADR-009): a kariricode/contract Configuration failure, code HTTP_1780
@@ -27,7 +28,22 @@ use Psr\Http\Message\RequestInterface;
  *
  * Example:
  *
- *     $client->sendRequest(new Request('GET', '/health'));   // UnsendableRequestException HTTP_1780
+ * ```php
+ * use KaririCode\Http\Core\Client\HttpClient;
+ * use KaririCode\Http\Core\Message\Request;
+ * use KaririCode\Http\Exception\UnsendableRequestException;
+ *
+ * $request = new Request('GET', '/health');   // no host to send it to
+ *
+ * try {
+ *     (new HttpClient())->sendRequest($request);
+ * } catch (UnsendableRequestException $e) {
+ *     $refused = $e;   // nothing left the process
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1780 && $refused->getRequest() === $request);
+ * ```
  *
  * References: PSR-18 §1.2; KaririCode Specification 4.8.1 §8.4, E-047;
  * ADR-009, ADR-013.
@@ -56,6 +72,11 @@ final class UnsendableRequestException extends ClientException implements Config
     public static function unsupportedProtocolVersion(RequestInterface $request): self
     {
         return new self('The client sends HTTP/1.0 and HTTP/1.1 requests only.', $request);
+    }
+
+    public static function malformed(RequestInterface $request): self
+    {
+        return new self('The client sends a method, a target and header fields in the grammar of HTTP only.', $request);
     }
 
     #[\Override]

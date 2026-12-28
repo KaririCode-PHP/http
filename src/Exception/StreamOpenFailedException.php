@@ -26,7 +26,22 @@ use KaririCode\Contract\Exception\Runtime;
  *
  * Example:
  *
- *     $factory->createStreamFromFile('/missing/file');   // StreamOpenFailedException HTTP_1735
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Http\Exception\StreamOpenFailedException;
+ *
+ * $path = sys_get_temp_dir() . '/no-such-directory/invoice.pdf';
+ *
+ * try {
+ *     (new HttpFactory())->createStreamFromFile($path);
+ * } catch (StreamOpenFailedException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->stream === $path);
+ * assert($refused->getCode() === 1735);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

@@ -29,8 +29,22 @@ use Psr\Http\Message\ServerRequestInterface;
  *
  * Example:
  *
- *     $normalized = (new HttpNormalizer())->normalize($request);
- *     $result = $routes->match($normalized->method, $normalized->uri);
+ * ```php
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Integration\HttpNormalizer;
+ * use KaririCode\Router\Core\RouteRegistry;
+ *
+ * $routes = new RouteRegistry();
+ * $routes->get('/orders/{id}', static fn (): string => 'order');
+ *
+ * $normalized = (new HttpNormalizer())->normalize(
+ *     new ServerRequest('get', 'https://shop.example/orders/42?full=1'),
+ * );
+ * $result = $routes->match($normalized->method, $normalized->uri);
+ *
+ * assert($normalized->method === 'GET' && $normalized->uri === '/orders/42');
+ * assert($result->parameters->get('id') === '42');
+ * ```
  *
  * References: kariricode/router RequestNormalizer and NormalizedRequest;
  * ADR-002.

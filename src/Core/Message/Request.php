@@ -28,7 +28,20 @@ use Psr\Http\Message\UriInterface;
  *
  * Example:
  *
- *     $request = new Request('POST', 'https://api.example.com/orders', ['Content-Type' => 'application/json'], Stream::fromString($json));
+ * ```php
+ * use KaririCode\Http\Core\Message\Request;
+ * use KaririCode\Http\Core\Message\Stream;
+ *
+ * $request = new Request(
+ *     'POST',
+ *     'https://api.example.com/orders',
+ *     ['Content-Type' => 'application/json'],
+ *     Stream::fromString('{"sku":"A-1","quantity":2}'),
+ * );
+ *
+ * assert($request->getHeaderLine('Host') === 'api.example.com');
+ * assert($request->getRequestTarget() === '/orders');
+ * ```
  *
  * References: PSR-7 RequestInterface; RFC 9110; ADR-001, ADR-005.
  *

@@ -36,9 +36,32 @@ use Psr\Http\Message\ResponseInterface;
  *
  * Example:
  *
- *     $problems = new ProblemDetails(challenge: 'Bearer realm="api"');
- *     $response = $problems->encode(Failure::invalid($validationResult), $traceId);
- *     // 422, application/problem+json, errors[].pointer = "#/address/zip"
+ * ```php
+ * use KaririCode\Contract\Result\ValidationError;
+ * use KaririCode\Contract\Result\ValidationResult;
+ * use KaririCode\Exception\Failure;
+ * use KaririCode\Http\Core\Problem\ProblemDetails;
+ *
+ * $error = new class implements ValidationError {
+ *     public string $field = 'address.zip';
+ *     public string $code = 'required';
+ *     public string $message = 'The zip code is required.';
+ * };
+ * $result = new class ($error) implements ValidationResult {
+ *     public bool $isValid = false;
+ *     public array $errors;
+ *
+ *     public function __construct(ValidationError $error)
+ *     {
+ *         $this->errors = [$error];
+ *     }
+ * };
+ * $response = (new ProblemDetails())->encode(Failure::invalid($result), 'req-42');
+ * $problem = json_decode((string) $response->getBody(), true);
+ *
+ * assert($response->getStatusCode() === 422);
+ * assert($problem['errors'][0]['pointer'] === '#/address/zip');
+ * ```
  *
  * References: RFC 9457 §3, §3.2 and §4.2.1; RFC 9110 §10.2.3, §11.6.1 and
  * §15; RFC 6901 (JSON Pointer); KaririCode Specification ADR-001; ADR-008,

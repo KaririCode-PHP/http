@@ -28,10 +28,27 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Example:
  *
- *     $app = (new MiddlewareDispatcher($router))
- *         ->pipe(new CorsMiddleware($cors))      // outermost
- *         ->pipe(new TrailingSlashMiddleware());
- *     $response = $app->handle($request);
+ * ```php
+ * use KaririCode\Http\Core\Handler\MiddlewareDispatcher;
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Core\Middleware\TrailingSlashMiddleware;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $controller = new class implements RequestHandlerInterface {
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         return new Response(200, headers: ['X-Path' => $request->getUri()->getPath()]);
+ *     }
+ * };
+ * $app = (new MiddlewareDispatcher($controller))
+ *     ->pipe(new TrailingSlashMiddleware(redirect: false));
+ *
+ * $response = $app->handle(new ServerRequest('POST', '/orders/'));
+ * assert($response->getHeaderLine('X-Path') === '/orders');
+ * ```
  *
  * References: PSR-15 HTTP Server Request Handlers; ADR-002.
  *

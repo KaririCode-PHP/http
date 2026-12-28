@@ -10,9 +10,10 @@ use KaririCode\Http\Exception\InvalidVerifyDepthException;
 /**
  * TLS settings for a server and its client-certificate policy: the
  * server's certificate and key, the CA that signs client certificates,
- * the verify mode and depth, cipher choices, an optional allow-list of
- * subject DNs, pinned SHA-256 fingerprints, and the reverse proxies whose
- * X-SSL-Client-* headers may be believed. Without trusted proxies only the
+ * the verify mode and depth, the TLS 1.2 suites (`cipherList`) and those of
+ * TLS 1.3 (`cipherSuites`), an optional allow-list of subject DNs, pinned
+ * SHA-256 fingerprints, and the reverse proxies whose X-SSL-Client-* headers
+ * may be believed. Without trusted proxies only the
  * TLS variables of the web server count (SSL_CLIENT_*), which a client
  * cannot set (ADR-007).
  *
@@ -22,7 +23,9 @@ use KaririCode\Http\Exception\InvalidVerifyDepthException;
  * Preconditions: $verifyDepth ≥ 1 (InvalidConfigurationException 1765);
  * each trusted proxy is an IPv4 or IPv6 address or CIDR range (1763).
  * $allowedDns use the format the web server reports (RFC 4514 for nginx,
- * the OpenSSL one-line format for Apache by default).
+ * the OpenSSL one-line format for Apache by default). A PHP stream takes no
+ * $cipherSuites: it has no option for them, so only a server of another kind
+ * that reads this configuration applies them.
  *
  * Thread-safety: immutable; safe to share.
  *
@@ -30,12 +33,21 @@ use KaririCode\Http\Exception\InvalidVerifyDepthException;
  *
  * Example:
  *
- *     $tls = TlsConfiguration::mutual('/etc/tls/server.pem', '/etc/tls/server.key', '/etc/tls/clients-ca.pem')
- *         ->withTrustedProxies(['10.0.0.0/8'])
- *         ->withTrustedFingerprints(['3f:2a:…']);
+ * ```php
+ * use KaririCode\Http\Core\Security\TlsConfiguration;
  *
- * References: PHP manual, SSL context options; RFC 8446; RFC 4514 (DN
- * strings); ADR-007.
+ * $tls = TlsConfiguration::mutual('server.pem', 'server.key', 'clients-ca.pem')
+ *     ->withTrustedProxies(['10.0.0.0/8'])
+ *     ->withTrustedFingerprints(['AB:CD:EF']);
+ *
+ * assert($tls->isMutualTls() && $tls->isTrustedProxy('10.0.0.5'));
+ * assert($tls->isFingerprintTrusted('abcdef'));
+ * assert($tls->toStreamContextOptions()['verify_peer'] === true);
+ * ```
+ *
+ * References: PHP manual, SSL context options; RFC 8446; RFC 8996 (no TLS
+ * 1.0 or 1.1); RFC 9325 §4.2 (suites); RFC 4514 (DN strings); OWASP ASVS 5.0
+ * V12.1.1 and V12.1.2; ADR-007; ADR-013.
  *
  * @see https://www.php.net/manual/en/context.ssl.php
  *
@@ -43,6 +55,13 @@ use KaririCode\Http\Exception\InvalidVerifyDepthException;
  */
 final readonly class TlsConfiguration
 {
+    /**
+     * The TLS 1.2 suites RFC 9325 §4.2 recommends, and the same with
+     * ChaCha20-Poly1305: forward secrecy and authenticated encryption in all
+     * of them, the strongest first.
+     */
+    public const string RECOMMENDED_CIPHERS = 'ECDHE+AESGCM:ECDHE+CHACHA20:@STRENGTH';
+
     /**
      * @param list<string> $allowedDns          subject DNs allowed; empty allows any verified one
      * @param list<string> $trustedFingerprints pinned SHA-256 fingerprints, with or without colons
@@ -187,13 +206,17 @@ final readonly class TlsConfiguration
     }
 
     /**
-     * Options for stream_context_create(['ssl' => ...]) on a server socket.
+     * Options for stream_context_create(['ssl' => ...]) on a server socket,
+     * which then speaks TLS 1.2 or later, over 1.2 with the recommended suites
+     * unless $cipherList names others; PHP alone would take TLS 1.0 and more.
      *
      * @return array<string, bool|int|string>
      */
     public function toStreamContextOptions(): array
     {
         $options = [
+            'min_proto_version' => STREAM_CRYPTO_PROTO_TLSv1_2,
+            'ciphers' => $this->cipherList ?? self::RECOMMENDED_CIPHERS,
             'verify_peer' => $this->peerVerifyMode->verifyPeer(),
             'verify_depth' => $this->verifyDepth,
             'allow_self_signed' => false,
@@ -205,7 +228,6 @@ final readonly class TlsConfiguration
             'local_pk' => $this->keyFile,
             'cafile' => $this->caFile,
             'capath' => $this->caPath,
-            'ciphers' => $this->cipherList,
         ];
 
         return $options + array_filter($optional, static fn(?string $value): bool => $value !== null);

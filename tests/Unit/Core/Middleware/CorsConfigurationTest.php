@@ -9,6 +9,7 @@ use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidConfigurationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -157,6 +158,7 @@ final class CorsConfigurationTest extends TestCase
     // ── Validation ───────────────────────────────────────────────────────
 
     #[Test]
+    #[Group('fail-closed')]
     public function credentialsWithAWildcardOriginAreRefused(): void
     {
         foreach ([static fn(): CorsConfiguration => new CorsConfiguration(allowCredentials: true), static fn(): CorsConfiguration => (new CorsConfiguration())->withCredentials()] as $build) {

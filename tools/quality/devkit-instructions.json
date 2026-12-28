@@ -3,19 +3,19 @@
     "php_version": "8.4.28",
     "lanes": {
         "http-dispatch/jit": {
-            "instructions": 56188594,
+            "instructions": 56623355,
             "ratio": null
         },
         "http-dispatch/opcache": {
-            "instructions": 71625242,
+            "instructions": 72899235,
             "ratio": null
         },
         "http-message/jit": {
-            "instructions": 144784790,
+            "instructions": 146148471,
             "ratio": null
         },
         "http-message/opcache": {
-            "instructions": 193372345,
+            "instructions": 196498580,
             "ratio": null
         }
     }

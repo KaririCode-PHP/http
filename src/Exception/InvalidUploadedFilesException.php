@@ -27,7 +27,21 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $request->withUploadedFiles(['avatar' => 'a.png']);   // InvalidUploadedFilesException HTTP_1707
+ * ```php
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Exception\InvalidUploadedFilesException;
+ *
+ * $request = new ServerRequest('POST', '/avatars');
+ *
+ * try {
+ *     $request->withUploadedFiles(['avatar' => 'ana.png']);   // a path, not an UploadedFile
+ * } catch (InvalidUploadedFilesException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1707);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

@@ -12,6 +12,7 @@ use KaririCode\Http\Exception\InvalidMessageException;
 use KaririCode\Http\Exception\StreamException;
 use KaririCode\Http\Exception\UploadedFileException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\UploadedFileInterface;
@@ -179,6 +180,20 @@ final class UploadedFileMovesTest extends TestCase
 
         self::assertFileDoesNotExist($temporary);
         self::assertSame('payload', file_get_contents($this->directory . '/stored'));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aFileNeverLandsUnderTheNameTheClientGaveIt(): void
+    {
+        $temporary = $this->directory . '/php-tmp';
+        file_put_contents($temporary, 'payload');
+
+        new UploadedFile(source: $temporary, size: 7, clientFilename: 'page.php')->moveTo($this->directory . '/from-disk.bin');
+        new UploadedFile(source: Stream::fromString('payload'), size: 7, clientFilename: '../page.php')->moveTo($this->directory . '/from-stream.bin');
+
+        self::assertSame(['from-disk.bin', 'from-stream.bin'], array_values(array_diff(scandir($this->directory), ['.', '..'])));
+        self::assertFileDoesNotExist(dirname($this->directory) . '/page.php');
     }
 
     #[Test]

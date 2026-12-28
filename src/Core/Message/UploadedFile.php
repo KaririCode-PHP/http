@@ -39,9 +39,23 @@ use Psr\Http\Message\UploadedFileInterface;
  *
  * Example:
  *
- *     foreach ($request->getUploadedFiles() as $file) {
- *         $file->moveTo($storage . '/' . bin2hex(random_bytes(16)));
- *     }
+ * ```php
+ * use KaririCode\Http\Core\Message\Stream;
+ * use KaririCode\Http\Core\Message\UploadedFile;
+ *
+ * $file = new UploadedFile(
+ *     Stream::fromString('sku;price'),
+ *     size: 9,
+ *     clientFilename: 'prices.csv',
+ *     clientMediaType: 'text/csv',
+ * );
+ * // the client's file name is never used as the path
+ * $target = tempnam(sys_get_temp_dir(), 'upload');
+ * $file->moveTo($target);
+ *
+ * assert(file_get_contents($target) === 'sku;price');
+ * unlink($target);
+ * ```
  *
  * References: PSR-7 UploadedFileInterface; PHP manual,
  * move_uploaded_file(); OWASP File Upload Cheat Sheet; ADR-005.

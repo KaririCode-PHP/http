@@ -13,10 +13,10 @@ final class LoopbackServer
     /** @var resource the PHP process that serves the port */
     private $process;
 
-    private function __construct(public readonly int $port)
+    private function __construct(public readonly int $port, private readonly ?string $certificate, int $protocols, string $ciphers)
     {
         $process = proc_open(
-            [PHP_BINARY, __DIR__ . '/loopback-server.php', (string) $port],
+            [PHP_BINARY, __DIR__ . '/loopback-server.php', (string) $port, $certificate ?? '', (string) $protocols, $ciphers],
             [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
             $pipes,
         );
@@ -28,9 +28,14 @@ final class LoopbackServer
         $this->process = $process;
     }
 
-    public static function start(): self
+    /**
+     * @param string|null $certificate the PEM file of a TLS server; null serves plain HTTP
+     * @param int         $protocols   the STREAM_CRYPTO_METHOD_* a TLS server speaks; 0 is what PHP speaks by default
+     * @param string      $ciphers     the cipher list of a TLS server; '' is PHP's
+     */
+    public static function start(?string $certificate = null, int $protocols = 0, string $ciphers = ''): self
     {
-        $server = new self(self::freePort());
+        $server = new self(self::freePort(), $certificate, $protocols, $ciphers);
 
         for ($attempt = 0; $attempt < 100; ++$attempt) {
             $probe = @fsockopen('127.0.0.1', $server->port, $errorCode, $errorMessage, 0.1);
@@ -66,7 +71,7 @@ final class LoopbackServer
 
     public function url(string $path): string
     {
-        return 'http://127.0.0.1:' . $this->port . $path;
+        return ($this->certificate === null ? 'http' : 'https') . '://127.0.0.1:' . $this->port . $path;
     }
 
     public function stop(): void

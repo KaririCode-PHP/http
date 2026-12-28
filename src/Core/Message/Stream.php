@@ -38,8 +38,16 @@ use Psr\Http\Message\StreamInterface;
  *
  * Example:
  *
- *     $body = Stream::fromString('{"ok":true}');
- *     $body->getContents();   // '{"ok":true}'
+ * ```php
+ * use KaririCode\Http\Core\Message\Stream;
+ *
+ * $body = Stream::fromString('{"total":1990}');
+ *
+ * assert($body->getSize() === 14);
+ * assert($body->read(8) === '{"total"');
+ * assert($body->getContents() === ':1990}');
+ * assert((string) $body === '{"total":1990}');
+ * ```
  *
  * References: PSR-7 StreamInterface; PHP manual, fopen() modes; ADR-001.
  *

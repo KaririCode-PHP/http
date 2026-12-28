@@ -9,11 +9,12 @@ use KaririCode\Exception\CarriesErrorCode;
 use Psr\Http\Client\ClientExceptionInterface;
 
 /**
- * The base of the client's failures, codes 1780–1782: a request the client
- * would not send, a network that failed, an answer it could not read.
+ * The base of the client's failures, codes 1780–1783: a request the client
+ * would not send, a network that failed, an answer it could not read or one
+ * larger than it was told to keep.
  *
  * PSR-18 asks every failure of a client for ClientExceptionInterface, so a
- * catch of that interface, or of this class, takes all three;
+ * catch of that interface, or of this class, takes all four;
  * UnsendableRequestException adds RequestExceptionInterface and
  * NetworkFailureException NetworkExceptionInterface. Like the other bases
  * of the package it extends an SPL type, \RuntimeException, and carries its
@@ -28,11 +29,21 @@ use Psr\Http\Client\ClientExceptionInterface;
  *
  * Example:
  *
- *     try {
- *         $response = $client->sendRequest($request);
- *     } catch (ClientException $e) {
- *         $logger->warning('The upstream did not answer.', ['code' => $e->getCode()]);
- *     }
+ * ```php
+ * use KaririCode\Http\Core\Client\HttpClient;
+ * use KaririCode\Http\Core\Message\Request;
+ * use KaririCode\Http\Exception\ClientException;
+ * use KaririCode\Http\Exception\HttpCode;
+ *
+ * try {
+ *     (new HttpClient())->sendRequest(new Request('GET', '/orders'));   // no host to send it to
+ * } catch (ClientException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HttpCode::UnsendableRequest && $refused->getCode() === 1780);
+ * ```
  *
  * References: PSR-18; KaririCode Specification 4.8.1 §8.4; ADR-003,
  * ADR-009, ADR-013.

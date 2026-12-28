@@ -22,7 +22,20 @@ namespace KaririCode\Http\Exception;
  *
  * Example:
  *
- *     new HttpClient(timeout: 0.0);   // InvalidTimeoutException HTTP_1767
+ * ```php
+ * use KaririCode\Http\Core\Client\HttpClient;
+ * use KaririCode\Http\Exception\InvalidTimeoutException;
+ *
+ * try {
+ *     new HttpClient(timeout: 0.0);
+ * } catch (InvalidTimeoutException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->timeout === 0.0);
+ * assert($refused->getCode() === 1767);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4, E-047; ADR-009,
  * ADR-013.

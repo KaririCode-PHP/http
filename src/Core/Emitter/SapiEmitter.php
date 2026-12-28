@@ -28,7 +28,20 @@ use Psr\Http\Message\ResponseInterface;
  *
  * Example:
  *
- *     (new SapiEmitter())->emit($application->handle(ServerRequest::fromGlobals()));
+ * ```php
+ * use KaririCode\Http\Core\Emitter\SapiEmitter;
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Core\Message\Stream;
+ *
+ * $response = new Response(201, headers: ['Content-Type' => 'application/json'])
+ *     ->withBody(Stream::fromString('{"order":42}'));
+ *
+ * ob_start();   // only to read back what the client would receive
+ * (new SapiEmitter(bufferSize: 4))->emit($response);
+ * $sent = ob_get_clean();
+ *
+ * assert($sent === '{"order":42}');
+ * ```
  *
  * References: RFC 9112 §4 (status line); PHP manual, header(); ADR-001.
  *

@@ -27,7 +27,21 @@ use KaririCode\Contract\Exception\Protocol;
  *
  * Example:
  *
- *     $request->withProtocolVersion('1.1.1');   // InvalidProtocolVersionException HTTP_1703
+ * ```php
+ * use KaririCode\Http\Core\Message\Request;
+ * use KaririCode\Http\Exception\InvalidProtocolVersionException;
+ *
+ * $request = new Request('GET', 'https://shop.example/orders');
+ *
+ * try {
+ *     $request->withProtocolVersion('1.1.1');
+ * } catch (InvalidProtocolVersionException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1703);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

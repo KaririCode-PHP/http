@@ -14,6 +14,7 @@ use KaririCode\Http\Tests\Support\FixedClock;
 use KaririCode\Http\Tests\Support\RecordingHandler;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -35,6 +36,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
     // ── Without a certificate ────────────────────────────────────────────
 
     #[Test]
+    #[Group('fail-closed')]
     public function requireModeRefusesARequestWithoutCertificate(): void
     {
         $response = $this->process(self::mutual(), $this->request());
@@ -100,6 +102,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
 
     #[Test]
     #[DataProvider('failedVerifications')]
+    #[Group('fail-closed')]
     public function anyResultOtherThanSuccessIsAFailedVerification(string $verify): void
     {
         $request = $this->request(['SSL_CLIENT_VERIFY' => $verify, 'SSL_CLIENT_S_DN' => 'CN=service-a'] + self::VALID_PERIOD);
@@ -139,7 +142,30 @@ final class ClientCertificateMiddlewareTest extends TestCase
         self::assertSame('kept', $seen->getHeaderLine('X-Other'));
     }
 
+    /** @return iterable<string, array{string}> every header ClientCertificate reads (ADR-007) */
+    public static function certificateHeaders(): iterable
+    {
+        foreach (['X-SSL-Client-Verify', 'X-SSL-Client-DN', 'X-Client-DN', 'X-SSL-Client-Issuer', 'X-Client-Issuer-DN', 'X-SSL-Client-Serial', 'X-SSL-Client-SHA256', 'X-SSL-Client-Fingerprint', 'X-SSL-Client-Cert', 'X-SSL-Client-NotBefore', 'X-SSL-Client-NotAfter'] as $name) {
+            yield $name => [$name];
+        }
+    }
+
     #[Test]
+    #[DataProvider('certificateHeaders')]
+    #[Group('fail-closed')]
+    public function aCertificateHeaderSentAloneByAnUntrustedPeerIsRemoved(string $name): void
+    {
+        $config = TlsConfiguration::optionalClient('/c.pem', '/k.pem', '/ca.pem')->withTrustedProxies([self::PROXY]);
+        $handler = new RecordingHandler();
+
+        $this->middleware($config)->process($this->request()->withHeader($name, 'forged')->withHeader('X-Other', 'kept'), $handler);
+
+        self::assertFalse($handler->last()->hasHeader($name));
+        self::assertSame('kept', $handler->last()->getHeaderLine('X-Other'));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
     public function forgedProxyHeadersCannotSatisfyRequireMode(): void
     {
         $withoutProxies = self::mutual();
@@ -167,6 +193,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aTrustedProxyThatReportsAFailureIsRefused(): void
     {
         $config = self::mutual()->withTrustedProxies([self::PROXY]);
@@ -222,6 +249,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function theDnAllowListIsEnforced(): void
     {
         $config = self::mutual()->withAllowedDns(['CN=api-gateway,O=Corp']);
@@ -233,6 +261,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function pinnedFingerprintsAreEnforced(): void
     {
         $config = self::mutual()->withTrustedProxies([self::PROXY])->withTrustedFingerprints(['AA:BB:CC:DD']);

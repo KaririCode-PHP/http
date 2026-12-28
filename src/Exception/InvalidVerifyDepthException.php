@@ -24,7 +24,19 @@ namespace KaririCode\Http\Exception;
  *
  * Example:
  *
- *     new TlsConfiguration(verifyDepth: 0);   // InvalidVerifyDepthException HTTP_1765
+ * ```php
+ * use KaririCode\Http\Core\Security\TlsConfiguration;
+ * use KaririCode\Http\Exception\InvalidVerifyDepthException;
+ *
+ * try {
+ *     new TlsConfiguration(verifyDepth: 0);
+ * } catch (InvalidVerifyDepthException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1765);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

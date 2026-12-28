@@ -10,7 +10,8 @@ use Psr\Http\Message\RequestInterface;
 
 /**
  * A network that failed the client: no connection, no answer, a read past
- * the timeout, or a body that stopped before its Content-Length.
+ * the timeout, or a body that stopped before its end, be it the length its
+ * Content-Length states or its last chunk.
  *
  * One final class per failure (KaririCode Specification 4.8.1 §8.4,
  * ADR-009): a kariricode/contract Runtime failure, code HTTP_1781
@@ -27,9 +28,25 @@ use Psr\Http\Message\RequestInterface;
  *
  * Example:
  *
- *     $client->sendRequest(new Request('GET', 'http://127.0.0.1:1/'));   // NetworkFailureException HTTP_1781
+ * ```php
+ * use KaririCode\Http\Core\Client\HttpClient;
+ * use KaririCode\Http\Core\Message\Request;
+ * use KaririCode\Http\Exception\NetworkFailureException;
  *
- * References: PSR-18 §1.2; RFC 9112 §6.3; KaririCode Specification 4.8.1
+ * $request = new Request('GET', 'http://127.0.0.1:1/stock');   // nothing listens on port 1
+ *
+ * try {
+ *     (new HttpClient(timeout: 1.0))->sendRequest($request);
+ * } catch (NetworkFailureException $e) {
+ *     $failure = $e;   // no answer arrived: retrying an idempotent request is reasonable
+ * }
+ *
+ * assert(isset($failure));
+ * assert($failure->getCode() === 1781 && $failure->cause !== '');
+ * assert($failure->getRequest() === $request);
+ * ```
+ *
+ * References: PSR-18 §1.2; RFC 9112 §6.3, §8; KaririCode Specification 4.8.1
  * §8.4, E-047; ADR-009, ADR-013.
  *
  * @see https://www.php-fig.org/psr/psr-18/
@@ -66,7 +83,7 @@ final class NetworkFailureException extends ClientException implements Runtime, 
 
     public static function cutShort(RequestInterface $request): self
     {
-        return new self('The connection closed before the response body reached its Content-Length.', $request);
+        return new self('The connection closed before the whole response body arrived.', $request);
     }
 
     #[\Override]

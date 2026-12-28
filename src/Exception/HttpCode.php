@@ -19,7 +19,7 @@ use KaririCode\Exception\ErrorCode;
  *     1730–1739  streams
  *     1740–1749  uploaded files
  *     1750–1759  the SAPI emitter
- *     1760–1779  configuration (CORS, trusted proxies, buffers, TLS, timeouts)
+ *     1760–1779  configuration (CORS, trusted proxies, buffers, TLS, timeouts, response limits)
  *     1780–1789  the client (PSR-18)
  *
  * Preconditions: a code is stable API (registry rule 4). A case is never
@@ -31,11 +31,21 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $response->withHeader('X-Name', "a\r\nSet-Cookie: x");
- *     } catch (InvalidMessageException $e) {
- *         assert($e->errorCode === HttpCode::InvalidHeaderValue && $e->getCode() === 1701);
- *     }
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Exception\HttpCode;
+ * use KaririCode\Http\Exception\InvalidMessageException;
+ *
+ * try {
+ *     (new Response())->withHeader('X-Name', "a\r\nSet-Cookie: x=1");
+ * } catch (InvalidMessageException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HttpCode::InvalidHeaderValue);
+ * assert(HttpCode::prefix() === 'HTTP' && str_starts_with($refused->getMessage(), '[HTTP_1701]'));
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; kariricode/exception ErrorCode
  * and CODE-BLOCKS.md; ADR-003.
@@ -81,9 +91,11 @@ enum HttpCode: int implements ErrorCode
     case InvalidVerifyDepth = 1765;
     case UnresolvableMiddleware = 1766;
     case InvalidTimeout = 1767;
+    case InvalidResponseLimit = 1768;
     case UnsendableRequest = 1780;
     case NetworkFailure = 1781;
     case UnparsableResponse = 1782;
+    case ResponseTooLarge = 1783;
 
     #[\Override]
     public static function prefix(): string

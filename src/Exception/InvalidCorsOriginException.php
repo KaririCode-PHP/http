@@ -24,7 +24,19 @@ namespace KaririCode\Http\Exception;
  *
  * Example:
  *
- *     new CorsConfiguration(allowedOrigins: ['app.example']);   // InvalidCorsOriginException HTTP_1761
+ * ```php
+ * use KaririCode\Http\Core\Middleware\CorsConfiguration;
+ * use KaririCode\Http\Exception\InvalidCorsOriginException;
+ *
+ * try {
+ *     new CorsConfiguration(allowedOrigins: ['app.example.com']);   // the scheme is missing
+ * } catch (InvalidCorsOriginException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->origin === 'app.example.com' && $refused->getCode() === 1761);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

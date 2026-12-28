@@ -28,11 +28,24 @@ use KaririCode\Exception\CarriesErrorCode;
  *
  * Example:
  *
- *     try {
- *         $body->write($chunk);
- *     } catch (StreamException $e) {
- *         $log->error($e->getMessage(), ['code' => $e->errorCode->value]);
- *     }
+ * ```php
+ * use KaririCode\Http\Core\Message\Stream;
+ * use KaririCode\Http\Exception\HttpCode;
+ * use KaririCode\Http\Exception\StreamException;
+ *
+ * $body = Stream::fromString('order 42');
+ * $body->close();
+ *
+ * try {
+ *     $body->write(' paid');
+ * } catch (StreamException $e) {
+ *     $refused = $e;   // one catch for every refusal of a stream
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HttpCode::StreamDetached);
+ * assert($refused instanceof RuntimeException);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-009.
  *

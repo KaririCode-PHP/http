@@ -24,8 +24,15 @@ namespace KaririCode\Http\Enum;
  *
  * Example:
  *
- *     StatusCode::NotFound->code();          // 404
- *     StatusCode::tryFromCode(418)?->reasonPhrase(); // "I'm a teapot"
+ * ```php
+ * use KaririCode\Http\Enum\StatusCode;
+ *
+ * $status = StatusCode::tryFromCode(422);
+ *
+ * assert($status === StatusCode::UnprocessableContent);
+ * assert($status->reasonPhrase() === 'Unprocessable Content');
+ * assert($status->isClientError() && !$status->isServerError());
+ * ```
  *
  * References: RFC 9110 §15; RFC 2324 §2.3.2 (418); IANA HTTP Status Code
  * Registry.

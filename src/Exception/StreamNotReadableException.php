@@ -26,7 +26,26 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $factory->createStreamFromFile('/tmp/log', 'a')->read(10);   // StreamNotReadableException HTTP_1732
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Http\Exception\StreamNotReadableException;
+ *
+ * $path = (string) tempnam(sys_get_temp_dir(), 'log');
+ * $log = (new HttpFactory())->createStreamFromFile($path, 'a');
+ *
+ * try {
+ *     $log->read(10);   // opened only to append
+ * } catch (StreamNotReadableException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert(! $log->isReadable());
+ * assert($refused->getCode() === 1732);
+ *
+ * $log->close();
+ * unlink($path);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

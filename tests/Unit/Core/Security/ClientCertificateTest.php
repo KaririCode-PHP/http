@@ -163,6 +163,14 @@ final class ClientCertificateTest extends TestCase
     }
 
     #[Test]
+    public function anEscapedPemIsDecodedOnce(): void
+    {
+        $certificate = ClientCertificate::fromProxyHeaders(['x-ssl-client-dn' => 'CN=x', 'x-ssl-client-cert' => 'a%2541']);
+
+        self::assertSame('a%41', $certificate->pem);
+    }
+
+    #[Test]
     public function aPlusSignInThePemStaysAPlusSign(): void
     {
         $certificate = ClientCertificate::fromProxyHeaders(['x-ssl-client-dn' => 'CN=x', 'x-ssl-client-cert' => 'MIIB+abc%2Bdef%0A']);

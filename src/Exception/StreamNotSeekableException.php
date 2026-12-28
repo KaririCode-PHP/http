@@ -26,7 +26,23 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $input->seek(0);   // php://input of some SAPIs: StreamNotSeekableException HTTP_1731
+ * ```php
+ * use KaririCode\Http\Core\Message\Stream;
+ * use KaririCode\Http\Exception\StreamNotSeekableException;
+ *
+ * [$socket, $peer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+ * $body = new Stream($socket);
+ *
+ * try {
+ *     $body->rewind();   // what a socket delivered cannot be read again
+ * } catch (StreamNotSeekableException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert(! $body->isSeekable());
+ * assert($refused->getCode() === 1731);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

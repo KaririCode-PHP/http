@@ -27,9 +27,24 @@ use Psr\Http\Message\UriInterface;
  *
  * Example:
  *
- *     $request = new Request('GET', 'https://api.example.com:8443/users?page=2');
- *     $request->getRequestTarget();   // "/users?page=2"
- *     $request->getHeaderLine('Host'); // "api.example.com:8443"
+ * ```php
+ * use KaririCode\Http\Core\Message\MessageState;
+ * use KaririCode\Http\Core\Message\RequestLine;
+ *
+ * $line = new class {
+ *     use MessageState;
+ *     use RequestLine;
+ *
+ *     public function __construct()
+ *     {
+ *         $this->initializeMessage('1.1', [], null);
+ *         $this->initializeRequestLine('GET', 'https://api.example.com:8443/orders?page=2');
+ *     }
+ * };
+ *
+ * assert($line->getRequestTarget() === '/orders?page=2');
+ * assert($line->getHeaderLine('Host') === 'api.example.com:8443');
+ * ```
  *
  * References: RFC 9110 §7.2 (Host), §9.1 (methods); RFC 9112 §3.2
  * (request target); PSR-7 RequestInterface; ADR-005.

@@ -25,7 +25,21 @@ use KaririCode\Contract\Exception\Protocol;
  *
  * Example:
  *
- *     $request->withMethod('GE T');   // InvalidMethodException HTTP_1702
+ * ```php
+ * use KaririCode\Http\Core\Message\Request;
+ * use KaririCode\Http\Exception\InvalidMethodException;
+ *
+ * $request = new Request('GET', 'https://shop.example/orders');
+ *
+ * try {
+ *     $request->withMethod('GE T');
+ * } catch (InvalidMethodException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1702);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

@@ -25,8 +25,15 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     echo 'debug';
- *     (new SapiEmitter())->emit($response);   // EmitterException HTTP_1750
+ * ```php
+ * use KaririCode\Http\Exception\EmitterException;
+ *
+ * // what SapiEmitter::emit() throws when a script printed something before the response
+ * $refused = EmitterException::headersAlreadySent('public/index.php', 3);
+ *
+ * assert($refused->getCode() === 1750);
+ * assert($refused->outputFile === 'public/index.php' && $refused->outputLine === 3);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

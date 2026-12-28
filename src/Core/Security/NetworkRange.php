@@ -21,8 +21,15 @@ namespace KaririCode\Http\Core\Security;
  *
  * Example:
  *
- *     NetworkRange::parse('10.0.0.0/8')?->contains('10.1.2.3');  // true
- *     NetworkRange::parse('10.0.0.0/8')?->contains('11.0.0.1');  // false
+ * ```php
+ * use KaririCode\Http\Core\Security\NetworkRange;
+ *
+ * $proxies = NetworkRange::parse('10.0.0.0/8');
+ *
+ * assert($proxies !== null && $proxies->contains('10.1.2.3'));
+ * assert(!$proxies->contains('11.0.0.1'));
+ * assert(NetworkRange::parse('10.0.0.0/33') === null);
+ * ```
  *
  * References: RFC 4632 (CIDR); RFC 4291 §2.3 (IPv6 prefixes); ADR-007.
  *

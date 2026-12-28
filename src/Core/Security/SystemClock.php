@@ -24,7 +24,14 @@ use Psr\Clock\ClockInterface;
  *
  * Example:
  *
- *     $middleware = new ClientCertificateMiddleware($tls, clock: new SystemClock());
+ * ```php
+ * use KaririCode\Http\Core\Security\SystemClock;
+ *
+ * $now = (new SystemClock())->now();
+ *
+ * // UTC whatever date.timezone says
+ * assert($now->getOffset() === 0);
+ * ```
  *
  * References: PSR-20 Clock; KaririCode Specification 4.8.1 §19.2.
  *

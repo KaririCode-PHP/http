@@ -26,7 +26,19 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     new Stream('php://temp');   // a string, not a resource: InvalidStreamResourceException HTTP_1710
+ * ```php
+ * use KaririCode\Http\Core\Message\Stream;
+ * use KaririCode\Http\Exception\InvalidStreamResourceException;
+ *
+ * try {
+ *     new Stream('php://temp');   // a name, not an open resource: fopen() it first
+ * } catch (InvalidStreamResourceException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1710);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

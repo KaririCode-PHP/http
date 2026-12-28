@@ -24,7 +24,20 @@ namespace KaririCode\Http\Exception;
  *
  * Example:
  *
- *     new TlsConfiguration(trustedProxies: ['10.0.0.0/33']);   // InvalidTrustedProxyException HTTP_1763
+ * ```php
+ * use KaririCode\Http\Core\Security\TlsConfiguration;
+ * use KaririCode\Http\Exception\InvalidTrustedProxyException;
+ *
+ * try {
+ *     new TlsConfiguration(trustedProxies: ['10.0.0.0/33']);
+ * } catch (InvalidTrustedProxyException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->proxy === '10.0.0.0/33');
+ * assert($refused->getCode() === 1763);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

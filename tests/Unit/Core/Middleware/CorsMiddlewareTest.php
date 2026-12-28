@@ -11,6 +11,7 @@ use KaririCode\Http\Core\Middleware\CorsMiddleware;
 use KaririCode\Http\Tests\Support\RecordingHandler;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -35,6 +36,7 @@ final class CorsMiddlewareTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function disallowedOriginPassesThroughWithoutCorsHeaders(): void
     {
         $config = new CorsConfiguration(allowedOrigins: ['https://allowed.com']);

@@ -6,20 +6,124 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.3.0] — 2026-12-28
+
+Read these before you update:
+
+- `HttpClient` and the TLS server options of
+  `TlsConfiguration::toStreamContextOptions()` speak TLS 1.2 or later, over 1.2
+  with the suites RFC 9325 recommends. A server that has none of them, such as
+  one with static RSA or DHE only, is now a failed connection (1781): name its
+  suites in `cipherList`, or pass null for PHP's list. A TLS server built from
+  those options, as kariricode/websocket does, now refuses a client that has
+  none of them: name its suites with `withCipherList()`, or pass
+  `OPENSSL_DEFAULT_STREAM_CIPHERS` for PHP's list. There is no way back to
+  TLS 1.0 and 1.1 (ADR-013, amendments).
+- The `client_address` attribute of `TrustedProxyMiddleware` is null where the
+  chain a trusted proxy forwards cannot be read. Give null no access, and count
+  those requests together in a rate limit (ADR-012, amendment). If a middleware
+  of yours removes Forwarded, pass `forwarded: false` instead.
+- X-Forwarded-Host, -Proto and -Port are read in the same place from the right
+  as the client's address, or as their only value. Check that each proxy either
+  overwrites them or adds to them as it adds to X-Forwarded-For; otherwise the
+  scheme or the host of the URI can change with this update.
+- `HttpClient` fails where it used to return a body that was cut or could be
+  read in two ways (1781, 1782), and refuses the malformed request of another
+  PSR-7 package (1780).
+- `kariricode/exception` ^3.0 is required, and with it kariricode/router 6.0.3 or
+  later (see *Changed*).
+
 ### Security
 
+- `TrustedProxyMiddleware` reads a forwarded field from its end, where the
+  proxies write, so what a client sent before their entries names nobody else.
+  An entry it cannot read, or a Forwarded or X-Forwarded-For with a character no
+  field may hold, is an unknown client, never a proxy.
+- X-Forwarded-Host, -Proto and -Port give the value in the same place from the
+  right as the client's address, or their only value.
+- `HttpClient` refuses a request whose method, target, header name or header
+  value is out of the grammar of HTTP, before it connects (1780). The messages
+  of this package never hold one; those of another package can (ADR-013,
+  amendment).
+- `HttpClient` reads an answer to the end its header fields frame, and no
+  further. A chunked body cut before its last chunk is a network failure (1781);
+  a malformed chunk, two different lengths, a length that is not a decimal
+  number and a transfer coding other than chunked are an unparsable response
+  (1782). The response no longer carries the Transfer-Encoding, or the
+  Content-Length that chunks replaced (ADR-013, amendment).
+- `HttpClient` drops a Transfer-Encoding the caller wrote, as it does with a
+  Content-Length, so a request never has two framings.
+- `HttpClient` and the TLS server options refuse TLS 1.0 and 1.1, which PHP
+  accepts where the security level of the system allows them, and no longer
+  offer suites with static RSA, CBC or SHA-1 over TLS 1.2.
 - `TrailingSlashMiddleware` keeps the extra leading slashes of a path it
   rewrites (`redirect: false`, or a method other than GET and HEAD):
-  `//admin/` continues as `//admin`. It used to continue as `/admin`, so a
-  middleware in front of it that decides by the path could be bypassed with
-  the other spelling. A redirect still collapses them (ADR-002, amendment).
-  Up to 6.0.2, kariricode/router itself matches `//admin` as `/admin`; the
-  bypass is closed only with the router release that follows it.
+  `//admin/` continues as `//admin`, not as `/admin`, so a middleware in front
+  of it that decides by the path sees the same path. A redirect still collapses
+  them. kariricode/router follows the same rule from 6.0.3 on, the earliest
+  release that Composer installs with this one (ADR-002, amendment).
+
+### Added
+
+- `HttpClient` takes `maxResponseBytes`, the most bytes of a body to keep
+  (`ResponseTooLargeException`, 1783; `InvalidResponseLimitException`, 1768,
+  for a limit below one byte). Without it there is no limit, as before
+  (ADR-013, amendment).
+- `HttpClient` takes `cipherList`, the TLS 1.2 suites it offers.
+- `TlsConfiguration::RECOMMENDED_CIPHERS`, the TLS 1.2 suites with forward
+  secrecy and authenticated encryption that RFC 9325 recommends, and those
+  with ChaCha20-Poly1305.
+- `TrustedProxyMiddleware` takes `forwarded: false`, for proxies that write
+  X-Forwarded-* only and pass a client's Forwarded through, as nginx is usually
+  set up to: use `legacyHeaders: true, forwarded: false` (ADR-012, amendment).
+
+### Fixed
+
+- `HttpClient` returns the final answer of a server that sends several interim
+  ones, such as 100 and then 103; the second one came back as the response.
+- A deprecation raised while `HttpClient` reads a complete answer no longer
+  turns it into a network failure.
+- The `cause` of a failed connection keeps every reason PHP gave, such as a
+  certificate that does not verify, and not only the last one.
 
 ### Changed
 
-- SECURITY.md describes the redirect of the router with and without the
-  collapse of leading slashes, and the suite passes with both.
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+- The package declares OWASP ASVS 5.0 level 2 (`extra.kariricode.asvs`); it
+  declared level 1. SECURITY.md gives each requirement of levels 1 and 2 one
+  place: verified here, with the tests that prove it, left to the application
+  or the deployment, or not applicable.
+- SECURITY.md also names the residual risk of each control, what the package
+  connects to, what its work costs, and the times to remediate a vulnerability.
+- The README, ADR-007 and ADR-012 name each header a trusted proxy must set or
+  remove, and ask it to drop field names with an underscore, which PHP reads as
+  the same field. They say that a pin is a SHA-256 fingerprint: the one nginx
+  writes is SHA-1.
+- The README says to list the IPv4-mapped IPv6 range too when the server or a
+  proxy reports addresses such as `::ffff:10.0.0.5`.
+- The README, SPEC-001 and `ProblemDetailsMiddleware` say that without its
+  `report` closure nothing records a fault of the server. SECURITY.md says to
+  pipe a middleware that adds response headers before it, or its answers leave
+  without them.
+- The archive composer installs leaves out `composer.lock` and `devkit.lock`,
+  which only the development of the package reads.
+- Tests that inject hostile input and expect a refusal run alone with
+  `kcode test --group=fail-closed`, and `composer security` runs them.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Documentation
+
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101). *Limits* also says which bodies
+  the package does not parse and which two answers are not problem details, and
+  *Requirements* names `allow_url_fopen`, which `HttpClient` needs.
 
 ## [6.2.0] — 2026-12-21
 
@@ -305,7 +409,11 @@ before publication; the fixes below were found on the way.
   registry tests, SBOM, ADR-001 to ADR-007, SPEC-001, the quality report and
   the security policy.
 
-[Unreleased]: https://github.com/KaririCode-PHP/http/compare/v6.2.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/http/compare/v6.3.0...HEAD
+[6.3.0]: https://github.com/KaririCode-PHP/http/compare/v6.2.0...v6.3.0
+[5.0.0]: https://github.com/KaririCode-PHP/http/compare/v4.2.0...v5.0.0
+[4.2.0]: https://github.com/KaririCode-PHP/http/compare/v4.1.0...v4.2.0
+[4.1.0]: https://github.com/KaririCode-PHP/http/compare/v4.0.0...v4.1.0
 [6.2.0]: https://github.com/KaririCode-PHP/http/compare/v6.1.1...v6.2.0
 [6.1.1]: https://github.com/KaririCode-PHP/http/compare/v6.1.0...v6.1.1
 [6.1.0]: https://github.com/KaririCode-PHP/http/compare/v6.0.1...v6.1.0

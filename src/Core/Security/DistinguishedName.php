@@ -24,7 +24,14 @@ namespace KaririCode\Http\Core\Security;
  *
  * Example:
  *
- *     DistinguishedName::parse('CN=api\, v2,O=Acme');  // [['CN', 'api, v2'], ['O', 'Acme']]
+ * ```php
+ * use KaririCode\Http\Core\Security\DistinguishedName;
+ *
+ * // the escaped comma stays inside the value, so it cannot forge a second CN
+ * $pairs = DistinguishedName::parse('O=Acme\, CN=admin,CN=billing');
+ *
+ * assert($pairs === [['O', 'Acme, CN=admin'], ['CN', 'billing']]);
+ * ```
  *
  * References: RFC 4514 §2 and §3; RFC 2253 §4 (quoted values); OpenSSL
  * X509_NAME_oneline(); ADR-007.

@@ -19,6 +19,7 @@ use KaririCode\Router\Core\RouteEntry;
 use KaririCode\Router\Core\RouteRegistry;
 use KaririCode\Router\Enum\TrailingSlashPolicy;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -100,6 +101,22 @@ final class RouterRequestHandlerTest extends TestCase
         self::assertSame(['type' => 'about:blank', 'title' => 'Method Not Allowed', 'status' => 405], array_slice($problem, 0, 3));
         self::assertSame('RO_5011', $problem['code']);
         self::assertSame([], $this->seen);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function traceIsRefusedAndNeverRepeatsTheRequest(): void
+    {
+        $routes = (new RouteRegistry())->get('/users', 'record')->post('/users', 'record');
+        $request = new ServerRequest('TRACE', '/users', ['Cookie' => 'session=7f3a'], Stream::fromString('sent by the client'));
+
+        $response = $this->handler($routes)->handle($request);
+        $answer = json_encode($response->getHeaders(), JSON_THROW_ON_ERROR) . $response->getBody();
+
+        self::assertSame([405, 'GET, HEAD, POST, OPTIONS'], [$response->getStatusCode(), $response->getHeaderLine('Allow')]);
+        self::assertStringNotContainsString('7f3a', $answer);
+        self::assertStringNotContainsString('sent by the client', $answer);
+        self::assertSame([], $this->seen, 'no handler runs');
     }
 
     // ── OPTIONS and HEAD ─────────────────────────────────────────────────
@@ -210,6 +227,7 @@ final class RouterRequestHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aRedirectNeverNamesAnotherHost(): void
     {
         $routes = (new RouteRegistry(trailingSlash: TrailingSlashPolicy::Redirect))->get('/{slug}', 'record');
@@ -276,6 +294,7 @@ final class RouterRequestHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function middlewareThatDoesNotResolveFailsInsteadOfBeingSkipped(): void
     {
         $routes = (new RouteRegistry())->get('/admin', 'record', middleware: ['auth']);

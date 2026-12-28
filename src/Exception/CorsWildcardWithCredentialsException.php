@@ -25,7 +25,19 @@ namespace KaririCode\Http\Exception;
  *
  * Example:
  *
- *     new CorsConfiguration(allowedOrigins: ['*'], allowCredentials: true);   // CorsWildcardWithCredentialsException HTTP_1760
+ * ```php
+ * use KaririCode\Http\Core\Middleware\CorsConfiguration;
+ * use KaririCode\Http\Exception\CorsWildcardWithCredentialsException;
+ *
+ * try {
+ *     new CorsConfiguration(allowedOrigins: ['*'], allowCredentials: true);
+ * } catch (CorsWildcardWithCredentialsException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1760);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

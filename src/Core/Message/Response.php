@@ -30,9 +30,17 @@ use Psr\Http\Message\StreamInterface;
  *
  * Example:
  *
- *     $response = (new Response(201))
- *         ->withHeader('Location', '/orders/42')
- *         ->withBody(Stream::fromString('{"id":42}'));
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Core\Message\Stream;
+ *
+ * $response = (new Response(201))
+ *     ->withHeader('Location', '/orders/42')
+ *     ->withBody(Stream::fromString('{"id":42}'));
+ *
+ * assert($response->getStatusCode() === 201 && $response->getReasonPhrase() === 'Created');
+ * assert($response->getHeaderLine('location') === '/orders/42');
+ * ```
  *
  * References: RFC 9110 §15 (status codes); RFC 9112 §4 (status line);
  * PSR-7 ResponseInterface; ADR-005.

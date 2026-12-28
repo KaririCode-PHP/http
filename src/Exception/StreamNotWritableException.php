@@ -26,7 +26,26 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $factory->createStreamFromFile('/etc/hosts', 'r')->write('x');   // StreamNotWritableException HTTP_1733
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Http\Exception\StreamNotWritableException;
+ *
+ * $path = (string) tempnam(sys_get_temp_dir(), 'report');
+ * $report = (new HttpFactory())->createStreamFromFile($path, 'r');
+ *
+ * try {
+ *     $report->write('total;990');
+ * } catch (StreamNotWritableException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert(! $report->isWritable());
+ * assert($refused->getCode() === 1733);
+ *
+ * $report->close();
+ * unlink($path);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

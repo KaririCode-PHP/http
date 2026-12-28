@@ -26,7 +26,23 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $upload->moveTo('/srv/files/a.png');   // getError() was UPLOAD_ERR_INI_SIZE: UploadErrorException HTTP_1740
+ * ```php
+ * use KaririCode\Http\Core\Message\UploadedFile;
+ * use KaririCode\Http\Exception\UploadErrorException;
+ *
+ * // PHP rejected the file: it was larger than upload_max_filesize
+ * $upload = new UploadedFile('', size: 0, error: UPLOAD_ERR_INI_SIZE);
+ *
+ * try {
+ *     $upload->getStream();
+ * } catch (UploadErrorException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->error === UPLOAD_ERR_INI_SIZE);
+ * assert($refused->getCode() === 1740);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.
