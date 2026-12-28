@@ -25,7 +25,21 @@ use KaririCode\Contract\Exception\Protocol;
  *
  * Example:
  *
- *     $uri->withPort(70000);   // InvalidPortException HTTP_1723
+ * ```php
+ * use KaririCode\Http\Core\Message\Uri;
+ * use KaririCode\Http\Exception\InvalidPortException;
+ *
+ * $uri = new Uri('https://shop.example/orders');
+ *
+ * try {
+ *     $uri->withPort(70_000);
+ * } catch (InvalidPortException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1723);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

@@ -142,6 +142,28 @@ final class ClientCertificateMiddlewareTest extends TestCase
         self::assertSame('kept', $seen->getHeaderLine('X-Other'));
     }
 
+    /** @return iterable<string, array{string}> every header ClientCertificate reads (ADR-007) */
+    public static function certificateHeaders(): iterable
+    {
+        foreach (['X-SSL-Client-Verify', 'X-SSL-Client-DN', 'X-Client-DN', 'X-SSL-Client-Issuer', 'X-Client-Issuer-DN', 'X-SSL-Client-Serial', 'X-SSL-Client-SHA256', 'X-SSL-Client-Fingerprint', 'X-SSL-Client-Cert', 'X-SSL-Client-NotBefore', 'X-SSL-Client-NotAfter'] as $name) {
+            yield $name => [$name];
+        }
+    }
+
+    #[Test]
+    #[DataProvider('certificateHeaders')]
+    #[Group('fail-closed')]
+    public function aCertificateHeaderSentAloneByAnUntrustedPeerIsRemoved(string $name): void
+    {
+        $config = TlsConfiguration::optionalClient('/c.pem', '/k.pem', '/ca.pem')->withTrustedProxies([self::PROXY]);
+        $handler = new RecordingHandler();
+
+        $this->middleware($config)->process($this->request()->withHeader($name, 'forged')->withHeader('X-Other', 'kept'), $handler);
+
+        self::assertFalse($handler->last()->hasHeader($name));
+        self::assertSame('kept', $handler->last()->getHeaderLine('X-Other'));
+    }
+
     #[Test]
     #[Group('fail-closed')]
     public function forgedProxyHeadersCannotSatisfyRequireMode(): void

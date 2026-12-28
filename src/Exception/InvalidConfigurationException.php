@@ -30,11 +30,20 @@ use KaririCode\Exception\CarriesErrorCode;
  *
  * Example:
  *
- *     try {
- *         $cors = new CorsConfiguration(allowedOrigins: $origins);
- *     } catch (InvalidConfigurationException $e) {
- *         $log->critical($e->getMessage());
- *     }
+ * ```php
+ * use KaririCode\Http\Core\Middleware\TrustedProxyMiddleware;
+ * use KaririCode\Http\Exception\HttpCode;
+ * use KaririCode\Http\Exception\InvalidConfigurationException;
+ *
+ * try {
+ *     new TrustedProxyMiddleware(['10.0.0.0/33']);
+ * } catch (InvalidConfigurationException $e) {
+ *     $refused = $e;   // only a change of the configuration fixes it
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HttpCode::InvalidTrustedProxy);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-009.
  *

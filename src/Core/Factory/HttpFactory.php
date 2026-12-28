@@ -46,8 +46,16 @@ use Psr\Http\Message\UriInterface;
  *
  * Example:
  *
- *     $factory = new HttpFactory();
- *     $response = $factory->createResponse(404)->withBody($factory->createStream('{"error":"not found"}'));
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ *
+ * $factory = new HttpFactory();
+ * $response = $factory->createResponse(404)
+ *     ->withBody($factory->createStream('{"error":"order not found"}'));
+ *
+ * assert($response->getReasonPhrase() === 'Not Found');
+ * assert((string) $response->getBody() === '{"error":"order not found"}');
+ * ```
  *
  * References: PSR-17 HTTP Factories; ADR-001.
  *

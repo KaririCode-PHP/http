@@ -24,7 +24,19 @@ namespace KaririCode\Http\Exception;
  *
  * Example:
  *
- *     new SapiEmitter(bufferSize: 0);   // InvalidBufferSizeException HTTP_1764
+ * ```php
+ * use KaririCode\Http\Core\Emitter\SapiEmitter;
+ * use KaririCode\Http\Exception\InvalidBufferSizeException;
+ *
+ * try {
+ *     new SapiEmitter(bufferSize: 0);
+ * } catch (InvalidBufferSizeException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1764);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

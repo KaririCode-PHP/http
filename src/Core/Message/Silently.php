@@ -21,10 +21,16 @@ namespace KaririCode\Http\Core\Message;
  *
  * Example:
  *
- *     $resource = Silently::run(static fn(): mixed => fopen($path, 'r'));
- *     if ($resource === false) {
- *         throw StreamOpenFailedException::notOpened($path);
- *     }
+ * ```php
+ * use KaririCode\Http\Core\Message\Silently;
+ *
+ * $missing = sys_get_temp_dir() . '/no-such-directory/invoice.pdf';
+ *
+ * // no warning is raised: the caller decides what false means
+ * $handle = Silently::run(static fn(): mixed => fopen($missing, 'r'));
+ *
+ * assert($handle === false);
+ * ```
  *
  * References: PHP manual, set_error_handler(); KaririCode Specification 4.8.1
  * §29.2.

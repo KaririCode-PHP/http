@@ -26,7 +26,19 @@ use KaririCode\Contract\Exception\Protocol;
  *
  * Example:
  *
- *     $request->withHeader('X Name', 'v');   // InvalidHeaderNameException HTTP_1700
+ * ```php
+ * use KaririCode\Http\Core\Message\Request;
+ * use KaririCode\Http\Exception\InvalidHeaderNameException;
+ *
+ * try {
+ *     (new Request('GET', '/orders'))->withHeader('X Name', 'v');
+ * } catch (InvalidHeaderNameException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1700);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

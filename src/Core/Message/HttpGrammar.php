@@ -22,8 +22,15 @@ namespace KaririCode\Http\Core\Message;
  *
  * Example:
  *
- *     HttpGrammar::isToken('X-Request-Id');        // true
- *     HttpGrammar::isFieldValue("a\r\nX-Evil: 1");  // false
+ * ```php
+ * use KaririCode\Http\Core\Message\HttpGrammar;
+ *
+ * assert(HttpGrammar::isToken('X-Request-Id'));
+ * assert(!HttpGrammar::isToken('X Request Id'));
+ * // a line break would start a header of the sender's choosing
+ * assert(!HttpGrammar::isFieldValue("42\r\nSet-Cookie: admin=1"));
+ * assert(!HttpGrammar::isRequestTarget('/orders HTTP/1.1'));
+ * ```
  *
  * References: RFC 9110 §5.1 (field names), §5.5 (field values), §5.6.2
  * (tokens), §9.1 (methods); RFC 9112 §2.3 (version), §3.2 (request

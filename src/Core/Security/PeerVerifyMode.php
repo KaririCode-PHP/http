@@ -21,8 +21,13 @@ namespace KaririCode\Http\Core\Security;
  *
  * Example:
  *
- *     PeerVerifyMode::Require->requireClientCert(); // true
- *     PeerVerifyMode::Optional->verifyPeer();       // true
+ * ```php
+ * use KaririCode\Http\Core\Security\PeerVerifyMode;
+ *
+ * assert(PeerVerifyMode::Require->requireClientCert());
+ * assert(PeerVerifyMode::Optional->verifyPeer());
+ * assert(!PeerVerifyMode::Optional->requireClientCert());
+ * ```
  *
  * References: PHP manual, SSL context options; RFC 8446 §4.3.2
  * (CertificateRequest); ADR-007.

@@ -6,28 +6,36 @@ namespace KaririCode\Http\Tests\Unit\Core\Client;
 
 use KaririCode\Http\Core\Client\HttpClient;
 use KaririCode\Http\Core\Message\Request;
+use KaririCode\Http\Core\Message\Response;
 use KaririCode\Http\Core\Message\Stream;
 use KaririCode\Http\Exception\ClientException;
 use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidHeaderValueException;
+use KaririCode\Http\Exception\InvalidResponseLimitException;
 use KaririCode\Http\Exception\InvalidTimeoutException;
 use KaririCode\Http\Exception\NetworkFailureException;
+use KaririCode\Http\Exception\ResponseTooLargeException;
 use KaririCode\Http\Exception\UnparsableResponseException;
 use KaririCode\Http\Exception\UnsendableRequestException;
 use KaririCode\Http\Tests\Support\LoopbackServer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Client\RequestExceptionInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\UriInterface;
 
 #[CoversClass(HttpClient::class)]
 #[CoversClass(ClientException::class)]
+#[CoversClass(InvalidResponseLimitException::class)]
 #[CoversClass(InvalidTimeoutException::class)]
 #[CoversClass(NetworkFailureException::class)]
+#[CoversClass(ResponseTooLargeException::class)]
 #[CoversClass(UnparsableResponseException::class)]
 #[CoversClass(UnsendableRequestException::class)]
 final class HttpClientTest extends TestCase
@@ -52,11 +60,11 @@ final class HttpClientTest extends TestCase
     }
 
     #[Test]
-    public function sendsTheMethodHeadersAndBodyAndDropsAStaleContentLength(): void
+    public function sendsTheMethodHeadersAndBody(): void
     {
         $body = new Stream();
         $body->write('payload');
-        $request = new Request('POST', self::$server->url('/echo'), ['X-Trace' => 'abc', 'Content-Type' => 'text/plain', 'Content-Length' => '999'], $body);
+        $request = new Request('POST', self::$server->url('/echo'), ['X-Trace' => 'abc', 'Content-Type' => 'text/plain'], $body);
 
         $response = new HttpClient()->sendRequest($request);
         $echo = self::decoded((string) $response->getBody());
@@ -65,8 +73,31 @@ final class HttpClientTest extends TestCase
         self::assertSame(['yes'], $response->getHeader('X-Echo'));
         self::assertSame('POST /echo HTTP/1.1', $echo['line']);
         self::assertContains('X-Trace: abc', $echo['headers']);
+        self::assertContains('Content-Type: text/plain', $echo['headers']);
         self::assertContains('Content-Length: 7', $echo['headers']);
-        self::assertNotContains('Content-Length: 999', $echo['headers']);
+        self::assertSame('payload', $echo['body']);
+    }
+
+    /** @return iterable<string, array{array<string, string>}> */
+    public static function framingOfTheCaller(): iterable
+    {
+        yield 'a stale Content-Length' => [['Content-Length' => '999']];
+        yield 'a Transfer-Encoding' => [['Transfer-Encoding' => 'chunked']];
+        yield 'both, in another case' => [['content-length' => '3', 'transfer-encoding' => 'chunked']];
+    }
+
+    /** @param array<string, string> $framing */
+    #[Test]
+    #[DataProvider('framingOfTheCaller')]
+    #[Group('fail-closed')]
+    public function framesTheRequestItselfAndNeverInTwoWays(array $framing): void
+    {
+        $body = new Stream();
+        $body->write('payload');
+        $request = new Request('POST', self::$server->url('/echo'), $framing + ['Content-Type' => 'text/plain'], $body);
+        $echo = self::decoded((string) new HttpClient()->sendRequest($request)->getBody());
+
+        self::assertSame(['Content-Length: 7'], array_values(preg_grep('/\A(?:Content-Length|Transfer-Encoding):/i', $echo['headers']) ?: []));
         self::assertSame('payload', $echo['body']);
     }
 
@@ -85,7 +116,13 @@ final class HttpClientTest extends TestCase
         yield 'a server error' => ['/status/500', 500, 'broken'];
         yield 'an answer after 100 Continue' => ['/continue', 201, 'done'];
         yield 'an answer after 103 Early Hints' => ['/early-hints', 200, 'done'];
+        yield 'an answer after several interim ones' => ['/interims', 200, 'done'];
+        yield 'an error after several interim ones' => ['/interims-and-error', 500, 'broken'];
+        yield 'interim answers that fill the bound' => ['/interims-at-the-bound', 200, 'done'];
         yield 'a chunked body' => ['/chunked', 200, 'hello world'];
+        yield 'a chunked body with a Content-Length it overrides' => ['/chunked-and-length', 200, 'hello'];
+        yield 'a body that ends where the server closes' => ['/unframed', 200, 'hello'];
+        yield 'a body with bytes after its Content-Length' => ['/longer', 200, 'hello'];
     }
 
     #[Test]
@@ -97,6 +134,19 @@ final class HttpClientTest extends TestCase
         self::assertSame($status, $response->getStatusCode());
         self::assertSame($body, $response->getBody()->getContents());
         self::assertSame($body, (string) $response->getBody());
+        self::assertFalse($response->hasHeader('Transfer-Encoding'));
+        self::assertContains($response->getHeaderLine('Content-Length'), ['', (string) strlen($body)]);
+    }
+
+    #[Test]
+    public function returnsASwitchOfProtocolsBecauseNoAnswerFollowsIt(): void
+    {
+        $response = new HttpClient()->sendRequest(new Request('GET', self::$server->url('/interim-and-101')));
+
+        self::assertSame(101, $response->getStatusCode());
+        self::assertSame('other', $response->getHeaderLine('Upgrade'));
+        self::assertFalse($response->hasHeader('Link'), 'the fields of an interim answer are not of this one');
+        self::assertSame('', (string) $response->getBody());
     }
 
     #[Test]
@@ -137,8 +187,17 @@ final class HttpClientTest extends TestCase
     public static function brokenAnswers(): iterable
     {
         yield 'no answer' => ['/silent', NetworkFailureException::class, '[HTTP_1781] The server sent no HTTP response before the connection closed or timed out.'];
+        yield 'interim answers and no final one' => ['/interims-only', NetworkFailureException::class, '[HTTP_1781] The server sent no HTTP response before the connection closed or timed out.'];
+        yield 'a header section cut after interim answers' => ['/interims-and-a-cut-head', NetworkFailureException::class, '[HTTP_1781] The server sent no HTTP response before the connection closed or timed out.'];
+        yield 'a line cut after interim answers' => ['/interims-and-a-cut-line', NetworkFailureException::class, '[HTTP_1781] The server sent no HTTP response before the connection closed or timed out.'];
+        yield 'interim answers past the bound' => ['/interims-past-the-bound', UnparsableResponseException::class, '[HTTP_1782] The interim answers before the response are longer than the client reads.'];
+        yield 'not HTTP after interim answers' => ['/interims-and-garbage', UnparsableResponseException::class, '[HTTP_1782] The response has no status line with a version and a three-digit code.'];
         yield 'not HTTP' => ['/garbage', UnparsableResponseException::class, '[HTTP_1782] The response has no status line with a version and a three-digit code.'];
-        yield 'a body cut short' => ['/truncated', NetworkFailureException::class, '[HTTP_1781] The connection closed before the response body reached its Content-Length.'];
+        yield 'a body cut short' => ['/truncated', NetworkFailureException::class, '[HTTP_1781] The connection closed before the whole response body arrived.'];
+        yield 'a chunked body without its last chunk' => ['/chunked-cut', NetworkFailureException::class, '[HTTP_1781] The connection closed before the whole response body arrived.'];
+        yield 'a chunk that breaks the coding' => ['/chunked-garbage', UnparsableResponseException::class, '[HTTP_1782] The response body breaks the chunked coding its header announces.'];
+        yield 'a coding the client did not ask for' => ['/gzip', UnparsableResponseException::class, '[HTTP_1782] The response uses a transfer coding other than chunked, which the client does not ask for.'];
+        yield 'two lengths' => ['/two-lengths', UnparsableResponseException::class, '[HTTP_1782] The Content-Length of the response is not one decimal length.'];
         yield 'a header without colon' => ['/no-colon', UnparsableResponseException::class, '[HTTP_1782] A response header line has no colon.'];
         yield 'a two-digit status' => ['/short-status', UnparsableResponseException::class, '[HTTP_1782] The response has no status line with a version and a three-digit code.'];
         yield 'a control character in a field' => ['/bad-header', UnparsableResponseException::class, '[HTTP_1782] The response carries a status or a header field a PSR-7 message cannot hold.'];
@@ -185,6 +244,63 @@ final class HttpClientTest extends TestCase
 
     #[Test]
     #[Group('fail-closed')]
+    public function reportsAFinalAnswerThatDoesNotFollowTheInterimOnesInTime(): void
+    {
+        $server = LoopbackServer::start(); // its own: it is still silent when the next test runs
+
+        try {
+            $failure = self::failure(static fn(): mixed => new HttpClient(timeout: 0.3)->sendRequest(new Request('GET', $server->url('/interims-and-silence'))));
+        } finally {
+            $server->stop();
+        }
+
+        self::assertInstanceOf(NetworkFailureException::class, $failure);
+        self::assertSame('[HTTP_1781] The server sent no HTTP response before the connection closed or timed out.', $failure->getMessage());
+    }
+
+    #[Test]
+    public function aNoticeOfTheRequestDoesNotSpoilACompleteAnswer(): void
+    {
+        $raised = [];
+        $request = $this->foreignRequest(url: self::$server->url('/status/404'), notice: 'The method moves in the next major.');
+        set_error_handler(static function (int $level, string $text) use (&$raised): bool {
+            $raised[] = $text;
+
+            return true;
+        });
+
+        try {
+            $response = new HttpClient()->sendRequest($request);
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame('missing', (string) $response->getBody());
+        self::assertSame(['The method moves in the next major.'], array_values(array_unique($raised)), 'it reaches the handler of the application');
+    }
+
+    #[Test]
+    #[RunInSeparateProcess]
+    public function aDeprecationDuringTheReadDoesNotSpoilACompleteAnswer(): void
+    {
+        ini_set('display_errors', '0');
+        ini_set('log_errors', '0');
+        $raised = 0;
+        spl_autoload_register(static function (string $class) use (&$raised): void {
+            if ($class === Response::class) {
+                ++$raised;
+                trigger_error('This autoloader is deprecated.', E_USER_DEPRECATED);
+            }
+        }, prepend: true);
+
+        $response = new HttpClient()->sendRequest(new Request('GET', self::$server->url('/status/404')));
+
+        self::assertSame('missing', (string) $response->getBody());
+        self::assertSame(1, $raised, 'the class of the answer is loaded while the client reads it');
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
     public function reportsAServerItCannotReachWithoutTheUrl(): void
     {
         $request = new Request('GET', 'http://127.0.0.1:' . LoopbackServer::freePort() . '/private?token=secret');
@@ -198,6 +314,59 @@ final class HttpClientTest extends TestCase
         self::assertNotSame('', $failure->cause);
         self::assertStringNotContainsString('127.0.0.1', $failure->cause);
         self::assertStringNotContainsString('secret', $failure->cause);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function keepsAnAnswerAtTheLimitAndRefusesOneOverIt(): void
+    {
+        $request = new Request('GET', self::$server->url('/chunked'));
+
+        self::assertSame('hello world', (string) new HttpClient(maxResponseBytes: 11)->sendRequest($request)->getBody());
+
+        $failure = self::failure(static fn(): mixed => new HttpClient(maxResponseBytes: 10)->sendRequest($request));
+
+        self::assertInstanceOf(ResponseTooLargeException::class, $failure);
+        self::assertInstanceOf(ClientException::class, $failure);
+        self::assertSame('[HTTP_1783] The response content is larger than the client was told to keep.', $failure->getMessage());
+        self::assertSame(10, $failure->limit);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function refusesALimitBelowOneByte(): void
+    {
+        foreach ([0, -1] as $limit) {
+            $failure = self::failure(static fn(): mixed => new HttpClient(maxResponseBytes: $limit));
+
+            self::assertInstanceOf(InvalidResponseLimitException::class, $failure);
+            self::assertSame($limit, $failure->limit);
+        }
+
+        $failure = self::failure(static fn(): mixed => new HttpClient(maxResponseBytes: 1)->sendRequest(new Request('GET', self::$server->url('/http10'))));
+
+        self::assertInstanceOf(ResponseTooLargeException::class, $failure);
+    }
+
+    #[Test]
+    public function closesTheConnectionWhetherItReturnsTheAnswerOrRefusesIt(): void
+    {
+        $client = new HttpClient(maxResponseBytes: 5);
+        $open = count(get_resources('stream'));
+        $setting = (string) ini_set('zend.exception_ignore_args', '0'); // the traces of the failures hold their arguments, as PHP does without a php.ini
+
+        try {
+            $kept = [$client->sendRequest(new Request('GET', self::$server->url('/unframed')))];
+
+            foreach (['/silent', '/chunked', '/chunked-garbage', '/truncated', '/short-status'] as $path) {
+                $kept[] = self::failure(static fn(): mixed => $client->sendRequest(new Request('GET', self::$server->url($path))));
+            }
+
+            self::assertCount(6, $kept);
+            self::assertCount($open, get_resources('stream'));
+        } finally {
+            ini_set('zend.exception_ignore_args', $setting);
+        }
     }
 
     /** @return iterable<string, array{Request, string}> */
@@ -221,6 +390,47 @@ final class HttpClientTest extends TestCase
         self::assertSame($request, $failure->getRequest());
     }
 
+    /** @return iterable<string, array{array{method?: string, path?: string, headers?: array<string, list<string>>}}> */
+    public static function requestsOutOfTheGrammar(): iterable
+    {
+        yield 'a line break in a header value' => [['headers' => ['X-Note' => ["a\r\nX-Other: b"]]]];
+        yield 'a line feed in the second value of a header' => [['headers' => ['X-Note' => ['a', "b\nc"]]]];
+        yield 'a NUL in a header value' => [['headers' => ['X-Note' => ["a\0b"]]]];
+        yield 'a line break in a header name' => [['headers' => ["X-Note: a\r\nX-Other" => ['b']]]];
+        yield 'a space after a header name' => [['headers' => ['Transfer-Encoding ' => ['chunked']]]];
+        yield 'an empty header name' => [['headers' => ['' => ['a']]]];
+        yield 'a line break in the method' => [['method' => "GET / HTTP/1.1\r\nX-Other: b\r\nX-Rest:"]];
+        yield 'a space in the method' => [['method' => 'GET /other']];
+        yield 'an empty method' => [['method' => '']];
+        yield 'a space in the target' => [['path' => '/a HTTP/1.1']];
+    }
+
+    /** @param array{method?: string, path?: string, headers?: array<string, list<string>>} $parts */
+    #[Test]
+    #[DataProvider('requestsOutOfTheGrammar')]
+    #[Group('fail-closed')]
+    public function refusesARequestOfAnotherPackageThatIsOutOfTheGrammar(array $parts): void
+    {
+        $request = $this->foreignRequest(url: self::$server->url($parts['path'] ?? '/echo'), method: $parts['method'] ?? 'GET', headers: $parts['headers'] ?? []);
+        $failure = self::failure(static fn(): mixed => new HttpClient()->sendRequest($request));
+
+        self::assertInstanceOf(UnsendableRequestException::class, $failure);
+        self::assertSame('[HTTP_1780] The client sends a method, a target and header fields in the grammar of HTTP only.', $failure->getMessage());
+        self::assertSame($request, $failure->getRequest());
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function framesARequestOfAnotherPackageOnlyOnce(): void
+    {
+        $request = $this->foreignRequest(url: self::$server->url('/echo'), method: 'POST', headers: ['content-LENGTH' => ['999'], 'transfer-Encoding' => ['chunked'], '7' => ['kept']], body: 'payload');
+        $echo = self::decoded((string) new HttpClient()->sendRequest($request)->getBody());
+
+        self::assertSame(['Content-Length: 7'], array_values(preg_grep('/\A(?:Content-Length|Transfer-Encoding):/i', $echo['headers']) ?: []));
+        self::assertContains('7: kept', $echo['headers']);
+        self::assertSame('payload', $echo['body']);
+    }
+
     /** @return iterable<string, array{float}> */
     public static function timeoutsThatAreNotPositive(): iterable
     {
@@ -237,6 +447,35 @@ final class HttpClientTest extends TestCase
 
         self::assertInstanceOf(InvalidTimeoutException::class, $failure);
         self::assertSame(HttpCode::InvalidTimeout, $failure->errorCode);
+    }
+
+    /**
+     * A PSR-7 request of a package that checks nothing and removes no header.
+     *
+     * @param array<array<string>> $headers
+     * @param string               $notice  what reading the method warns of; '' for nothing
+     */
+    private function foreignRequest(string $url, string $method = 'GET', array $headers = [], string $body = '', string $notice = ''): RequestInterface
+    {
+        $uri = self::createStub(UriInterface::class);
+        $uri->method('getScheme')->willReturn('http');
+        $uri->method('getHost')->willReturn('127.0.0.1');
+        $uri->method('__toString')->willReturn($url);
+        $request = self::createStub(RequestInterface::class);
+        $request->method('getUri')->willReturn($uri);
+        $request->method('getProtocolVersion')->willReturn('1.1');
+        $request->method('getHeaders')->willReturn($headers);
+        $request->method('withoutHeader')->willReturnSelf();
+        $request->method('getBody')->willReturn(Stream::fromString($body));
+        $request->method('getMethod')->willReturnCallback(static function () use ($method, $notice): string {
+            if ($notice !== '') {
+                trigger_error($notice, E_USER_NOTICE);
+            }
+
+            return $method;
+        });
+
+        return $request;
     }
 
     private static function failure(\Closure $operation): \Throwable

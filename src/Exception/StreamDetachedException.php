@@ -25,8 +25,22 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $stream->detach();
- *     $stream->read(1);   // StreamDetachedException HTTP_1730
+ * ```php
+ * use KaririCode\Http\Core\Message\Stream;
+ * use KaririCode\Http\Exception\StreamDetachedException;
+ *
+ * $body = Stream::fromString('order 42');
+ * $resource = $body->detach();   // the resource is now the caller's
+ *
+ * try {
+ *     $body->read(5);
+ * } catch (StreamDetachedException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1730);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

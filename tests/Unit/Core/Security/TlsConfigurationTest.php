@@ -10,7 +10,10 @@ use KaririCode\Http\Core\Security\TlsConfiguration;
 use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidConfigurationException;
 use KaririCode\Http\Exception\InvalidTrustedProxyException;
+use KaririCode\Http\Tests\Support\TestCertificate;
+use KaririCode\Http\Tests\Support\TlsHandshake;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -250,7 +253,72 @@ final class TlsConfigurationTest extends TestCase
         self::assertArrayNotHasKey('local_pk', $options);
         self::assertArrayNotHasKey('cafile', $options);
         self::assertArrayNotHasKey('capath', $options);
-        self::assertArrayNotHasKey('ciphers', $options);
+        self::assertSame(TlsConfiguration::RECOMMENDED_CIPHERS, $options['ciphers']);
+    }
+
+    // ── The handshake of a server with these options ─────────────────────
+
+    #[Test]
+    public function aServerPrefersTheLatestProtocol(): void
+    {
+        self::assertSame('TLSv1.3', self::handshake([])?->protocol);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aServerRefusesAClientBelowTls12(): void
+    {
+        $old = ['max_proto_version' => STREAM_CRYPTO_PROTO_TLSv1_1, 'ciphers' => 'DEFAULT@SECLEVEL=0'];
+        $server = new TlsConfiguration(cipherList: 'DEFAULT@SECLEVEL=0');
+
+        self::assertSame('TLSv1.1', self::handshake($old, $server, floor: false)?->protocol, 'the two ends do speak TLS 1.1 without the floor');
+        self::assertNull(self::handshake($old, $server));
+        self::assertSame('TLSv1.2', self::handshake(['max_proto_version' => STREAM_CRYPTO_PROTO_TLSv1_2], $server)?->protocol);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function theRecommendedSuitesHaveForwardSecrecyAndAuthenticatedEncryptionStrongestFirst(): void
+    {
+        $tls13 = ['1302', '1303', '1301'];             // AES-256-GCM, ChaCha20-Poly1305, AES-128-GCM
+        $aes256 = ['c02c', 'c030'];                    // ECDHE with ECDSA or RSA, AES-256-GCM
+        $chacha = ['cca9', 'cca8'];                    // ECDHE with ECDSA or RSA, ChaCha20-Poly1305
+        $aes128 = ['c02b', 'c02f'];                    // ECDHE with ECDSA or RSA, AES-128-GCM
+
+        self::assertSame([...$tls13, ...$aes256, ...$chacha, ...$aes128], TlsHandshake::offeredBy(['ciphers' => TlsConfiguration::RECOMMENDED_CIPHERS]));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aServerTakesOtherSuitesOnlyWhenItsConfigurationNamesThem(): void
+    {
+        $cbc = ['ciphers' => 'ECDHE-ECDSA-AES128-SHA256', 'max_proto_version' => STREAM_CRYPTO_PROTO_TLSv1_2];
+
+        self::assertNull(self::handshake($cbc));
+        self::assertSame('ECDHE-ECDSA-AES128-SHA256', self::handshake($cbc, new TlsConfiguration()->withCipherList('HIGH'))?->cipher);
+    }
+
+    #[Test]
+    public function aServerPrefersTheStrongestSuiteOverTheOrderOfTheClient(): void
+    {
+        $weakestFirst = ['ciphers' => 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384', 'max_proto_version' => STREAM_CRYPTO_PROTO_TLSv1_2];
+
+        self::assertSame('ECDHE-ECDSA-AES256-GCM-SHA384', self::handshake($weakestFirst)?->cipher);
+    }
+
+    /** @param array<string, bool|int|string> $client */
+    private static function handshake(array $client, TlsConfiguration $server = new TlsConfiguration(), bool $floor = true): ?TlsHandshake
+    {
+        $bundle = (string) tempnam(sys_get_temp_dir(), 'kariricode-http-tls');
+
+        try {
+            file_put_contents($bundle, TestCertificate::create()->tlsBundle());
+            $options = ['local_cert' => $bundle] + $server->toStreamContextOptions();
+
+            return TlsHandshake::between($floor ? $options : array_diff_key($options, ['min_proto_version' => null]), ['verify_peer' => false, 'verify_peer_name' => false] + $client);
+        } finally {
+            unlink($bundle);
+        }
     }
 
     // ── Validation ───────────────────────────────────────────────────────

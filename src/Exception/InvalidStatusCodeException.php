@@ -26,7 +26,19 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $response->withStatus(999);   // InvalidStatusCodeException HTTP_1705
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Exception\InvalidStatusCodeException;
+ *
+ * try {
+ *     (new Response())->withStatus(999);
+ * } catch (InvalidStatusCodeException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1705);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

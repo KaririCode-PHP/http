@@ -27,7 +27,19 @@ use KaririCode\Contract\Exception\Protocol;
  *
  * Example:
  *
- *     $response->withHeader('X-Name', "a\r\nSet-Cookie: x");   // InvalidHeaderValueException HTTP_1701
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Exception\InvalidHeaderValueException;
+ *
+ * try {
+ *     (new Response())->withHeader('Location', "/orders\r\nSet-Cookie: admin=1");
+ * } catch (InvalidHeaderValueException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->headerName === 'Location' && $refused->getCode() === 1701);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

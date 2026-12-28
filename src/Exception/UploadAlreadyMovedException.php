@@ -26,8 +26,25 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $upload->moveTo('/srv/a.png');
- *     $upload->moveTo('/srv/b.png');   // UploadAlreadyMovedException HTTP_1741
+ * ```php
+ * use KaririCode\Http\Core\Message\Stream;
+ * use KaririCode\Http\Core\Message\UploadedFile;
+ * use KaririCode\Http\Exception\UploadAlreadyMovedException;
+ *
+ * $upload = new UploadedFile(Stream::fromString('%PDF-1.7'), size: 8);
+ * $target = (string) tempnam(sys_get_temp_dir(), 'invoice');
+ * $upload->moveTo($target);
+ *
+ * try {
+ *     $upload->moveTo($target . '.copy');
+ * } catch (UploadAlreadyMovedException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1741);
+ * unlink($target);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

@@ -26,7 +26,21 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $request->withParsedBody('name=Ana');   // InvalidParsedBodyException HTTP_1708
+ * ```php
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Exception\InvalidParsedBodyException;
+ *
+ * $request = new ServerRequest('POST', '/customers');
+ *
+ * try {
+ *     $request->withParsedBody('name=Ana');   // decode the form into an array first
+ * } catch (InvalidParsedBodyException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1708);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

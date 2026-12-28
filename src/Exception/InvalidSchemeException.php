@@ -26,7 +26,21 @@ use KaririCode\Contract\Exception\Protocol;
  *
  * Example:
  *
- *     $uri->withScheme('1http');   // InvalidSchemeException HTTP_1721
+ * ```php
+ * use KaririCode\Http\Core\Message\Uri;
+ * use KaririCode\Http\Exception\InvalidSchemeException;
+ *
+ * $uri = new Uri('https://shop.example/orders');
+ *
+ * try {
+ *     $uri->withScheme('1http');
+ * } catch (InvalidSchemeException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1721);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

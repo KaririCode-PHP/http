@@ -26,11 +26,23 @@ use KaririCode\Exception\CarriesErrorCode;
  *
  * Example:
  *
- *     try {
- *         $upload->moveTo($target);
- *     } catch (UploadedFileException $e) {
- *         $log->error($e->getMessage(), ['code' => $e->errorCode->value]);
- *     }
+ * ```php
+ * use KaririCode\Http\Core\Message\UploadedFile;
+ * use KaririCode\Http\Exception\HttpCode;
+ * use KaririCode\Http\Exception\UploadedFileException;
+ *
+ * $upload = new UploadedFile('', size: 0, error: UPLOAD_ERR_PARTIAL);
+ *
+ * try {
+ *     $upload->moveTo(sys_get_temp_dir() . '/avatar.png');
+ * } catch (UploadedFileException $e) {
+ *     $refused = $e;   // one catch for a failed, moved or unmovable upload
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HttpCode::UploadError);
+ * assert($refused instanceof RuntimeException);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-009.
  *

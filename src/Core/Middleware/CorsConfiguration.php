@@ -30,8 +30,17 @@ use KaririCode\Http\Exception\NegativeMaxAgeException;
  *
  * Example:
  *
- *     $cors = CorsConfiguration::singleOrigin('https://app.example.com')
- *         ->withExposedHeaders(['X-Request-Id']);
+ * ```php
+ * use KaririCode\Http\Core\Middleware\CorsConfiguration;
+ *
+ * $cors = CorsConfiguration::singleOrigin('https://app.example.com')
+ *     ->withExposedHeaders(['X-Request-Id'])
+ *     ->withCredentials();
+ *
+ * assert($cors->isOriginAllowed('https://app.example.com'));
+ * assert(!$cors->isOriginAllowed('https://evil.example'));
+ * assert($cors->allowCredentials);
+ * ```
  *
  * References: Fetch Standard §3.2 (CORS protocol), §3.2.5 (credentials);
  * RFC 6454 §6.2 (origin serialisation); OWASP HTML5 Security Cheat Sheet;

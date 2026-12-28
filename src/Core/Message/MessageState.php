@@ -30,8 +30,22 @@ use Psr\Http\Message\StreamInterface;
  *
  * Example:
  *
- *     $response = (new Response(200))->withHeader('Content-Type', 'application/json');
- *     $response->getHeaderLine('content-type');  // "application/json"
+ * ```php
+ * use KaririCode\Http\Core\Message\MessageState;
+ *
+ * $message = new class {
+ *     use MessageState;
+ *
+ *     public function __construct()
+ *     {
+ *         $this->initializeMessage('1.1', ['Content-Type' => 'application/json'], null);
+ *     }
+ * };
+ * $traced = $message->withHeader('X-Request-Id', 'req-42');
+ *
+ * assert($traced->getHeaderLine('content-type') === 'application/json');
+ * assert($traced->hasHeader('x-request-id') && !$message->hasHeader('x-request-id'));
+ * ```
  *
  * References: RFC 9110 §5.1–§5.5; PSR-7 MessageInterface; ADR-005.
  *

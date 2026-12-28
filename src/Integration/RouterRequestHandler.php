@@ -60,8 +60,26 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Example:
  *
- *     $handler = new RouterRequestHandler($routes, static fn(mixed $target): mixed => $container->get(...), acceptPatch: ['application/merge-patch+json']);
- *     $response = $handler->handle(ServerRequest::fromGlobals());
+ * ```php
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Integration\RouterRequestHandler;
+ * use KaririCode\Router\Core\RouteRegistry;
+ * use Psr\Http\Message\ServerRequestInterface;
+ *
+ * $routes = new RouteRegistry();
+ * $routes->get('/orders/{id}', static fn (ServerRequestInterface $r): array => [
+ *     'order' => $r->getAttribute('id'),
+ * ]);
+ * // with a container, the resolver is its lookup; closures pass through as they are
+ * $handler = new RouterRequestHandler($routes, static fn (mixed $target): mixed => $target);
+ *
+ * $found = $handler->handle(new ServerRequest('GET', '/orders/42'));
+ * $refused = $handler->handle(new ServerRequest('DELETE', '/orders/42'));
+ *
+ * assert((string) $found->getBody() === '{"order":"42"}');
+ * assert($refused->getStatusCode() === 405);
+ * assert($refused->getHeaderLine('Allow') === 'GET, HEAD, OPTIONS');
+ * ```
  *
  * References: kariricode/router Router, MatchContext and MatchResult
  * (router ADR-005, ADR-006); PSR-15; RFC 9110 §8.6 (Content-Length),

@@ -33,11 +33,21 @@ use KaririCode\Exception\CarriesErrorCode;
  *
  * Example:
  *
- *     try {
- *         $response = $response->withHeader('Location', $target);
- *     } catch (InvalidMessageException $e) {
- *         $log->warning($e->getMessage(), ['code' => $e->errorCode->value]);
- *     }
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Exception\HttpCode;
+ * use KaririCode\Http\Exception\InvalidMessageException;
+ *
+ * try {
+ *     (new Response())->withStatus(99);
+ * } catch (InvalidMessageException $e) {
+ *     $refused = $e;   // PSR-7 callers may catch it as InvalidArgumentException
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HttpCode::InvalidStatusCode);
+ * assert($refused instanceof InvalidArgumentException);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4; ADR-003, ADR-009.
  *

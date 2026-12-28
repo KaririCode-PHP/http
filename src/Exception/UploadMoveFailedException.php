@@ -26,7 +26,23 @@ use KaririCode\Contract\Exception\Runtime;
  *
  * Example:
  *
- *     $upload->moveTo('/read-only/a.png');   // UploadMoveFailedException HTTP_1742
+ * ```php
+ * use KaririCode\Http\Core\Message\Stream;
+ * use KaririCode\Http\Core\Message\UploadedFile;
+ * use KaririCode\Http\Exception\UploadMoveFailedException;
+ *
+ * $upload = new UploadedFile(Stream::fromString('%PDF-1.7'), size: 8);
+ * $target = sys_get_temp_dir() . '/no-such-directory/invoice.pdf';
+ *
+ * try {
+ *     $upload->moveTo($target);
+ * } catch (UploadMoveFailedException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1742);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

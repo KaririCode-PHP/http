@@ -34,8 +34,16 @@ use Psr\Http\Message\UriInterface;
  *
  * Example:
  *
- *     $uri = (new Uri('HTTPS://Example.com:443/a b?x=1#top'))->withPath('/docs');
- *     (string) $uri;   // "https://example.com/docs?x=1#top"
+ * ```php
+ * use KaririCode\Http\Core\Message\Uri;
+ *
+ * $uri = new Uri('HTTPS://Shop.Example.com:443/orders?page=2');
+ *
+ * assert($uri->getHost() === 'shop.example.com' && $uri->getPort() === null);
+ * assert(
+ *     (string) $uri->withPath('/price list') === 'https://shop.example.com/price%20list?page=2',
+ * );
+ * ```
  *
  * References: RFC 3986 §3 (components), §2.1 (percent-encoding), §6.2.2.1
  * (case normalisation); PSR-7 UriInterface; ADR-005.

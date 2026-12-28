@@ -25,7 +25,19 @@ use KaririCode\Contract\Exception\Protocol;
  *
  * Example:
  *
- *     new Uri('http:///');   // UnparsableUriException HTTP_1720
+ * ```php
+ * use KaririCode\Http\Core\Message\Uri;
+ * use KaririCode\Http\Exception\UnparsableUriException;
+ *
+ * try {
+ *     new Uri('http:///orders');
+ * } catch (UnparsableUriException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1720);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

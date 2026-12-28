@@ -29,8 +29,21 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Example:
  *
- *     $response = (new CallableHandler(static fn(ServerRequestInterface $r): array => ['id' => $r->getAttribute('id')]))->handle($request);
- *     // 200, application/json
+ * ```php
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Integration\CallableHandler;
+ * use Psr\Http\Message\ServerRequestInterface;
+ *
+ * $handler = new CallableHandler(
+ *     static fn (ServerRequestInterface $r): array => ['order' => $r->getAttribute('id')],
+ * );
+ *
+ * $response = $handler->handle((new ServerRequest('GET', '/orders/42'))->withAttribute('id', '42'));
+ *
+ * assert($response->getStatusCode() === 200);
+ * assert($response->getHeaderLine('Content-Type') === 'application/json; charset=utf-8');
+ * assert((string) $response->getBody() === '{"order":"42"}');
+ * ```
  *
  * References: PSR-15 RequestHandlerInterface; RFC 9110 §15.3.5 (204);
  * OWASP XSS Prevention Cheat Sheet; ADR-002.

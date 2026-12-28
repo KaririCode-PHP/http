@@ -27,7 +27,23 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $factory->createStreamFromFile('/tmp/out', 'rw');   // InvalidStreamModeException HTTP_1712
+ * ```php
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use KaririCode\Http\Exception\InvalidStreamModeException;
+ *
+ * $factory = new HttpFactory();
+ * $path = sys_get_temp_dir() . '/orders.csv';
+ *
+ * try {
+ *     $factory->createStreamFromFile($path, 'rw');   // to read and write, the mode is r+
+ * } catch (InvalidStreamModeException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->mode === 'rw');
+ * assert($refused->getCode() === 1712);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

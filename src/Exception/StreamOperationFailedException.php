@@ -27,7 +27,21 @@ use KaririCode\Contract\Exception\Runtime;
  *
  * Example:
  *
- *     $stream->write($chunk);   // the disk is full: StreamOperationFailedException HTTP_1734
+ * ```php
+ * use KaririCode\Http\Core\Message\Stream;
+ * use KaririCode\Http\Exception\StreamOperationFailedException;
+ *
+ * $body = Stream::fromString('order 42');
+ *
+ * try {
+ *     $body->seek(-100, SEEK_END);   // before the first byte: the resource refuses
+ * } catch (StreamOperationFailedException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1734);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

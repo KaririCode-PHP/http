@@ -103,6 +103,22 @@ final class RouterRequestHandlerTest extends TestCase
         self::assertSame([], $this->seen);
     }
 
+    #[Test]
+    #[Group('fail-closed')]
+    public function traceIsRefusedAndNeverRepeatsTheRequest(): void
+    {
+        $routes = (new RouteRegistry())->get('/users', 'record')->post('/users', 'record');
+        $request = new ServerRequest('TRACE', '/users', ['Cookie' => 'session=7f3a'], Stream::fromString('sent by the client'));
+
+        $response = $this->handler($routes)->handle($request);
+        $answer = json_encode($response->getHeaders(), JSON_THROW_ON_ERROR) . $response->getBody();
+
+        self::assertSame([405, 'GET, HEAD, POST, OPTIONS'], [$response->getStatusCode(), $response->getHeaderLine('Allow')]);
+        self::assertStringNotContainsString('7f3a', $answer);
+        self::assertStringNotContainsString('sent by the client', $answer);
+        self::assertSame([], $this->seen, 'no handler runs');
+    }
+
     // ── OPTIONS and HEAD ─────────────────────────────────────────────────
 
     #[Test]

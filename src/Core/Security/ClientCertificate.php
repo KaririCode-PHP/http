@@ -30,9 +30,19 @@ use KaririCode\Http\Core\Message\Silently;
  *
  * Example:
  *
- *     $certificate = ClientCertificate::fromServerParams($request->getServerParams());
- *     $certificate->commonName();                       // "api-client-7"
- *     $certificate->isWithinValidityPeriod($clock->now());
+ * ```php
+ * use KaririCode\Http\Core\Security\ClientCertificate;
+ *
+ * $certificate = ClientCertificate::fromServerParams([
+ *     'SSL_CLIENT_S_DN' => 'CN=billing,O=Acme',
+ *     'SSL_CLIENT_V_START' => 'Jan 1 00:00:00 2026 GMT',
+ *     'SSL_CLIENT_V_END' => 'Jan 1 00:00:00 2027 GMT',
+ * ]);
+ *
+ * assert($certificate->commonName() === 'billing' && $certificate->organization() === 'Acme');
+ * assert($certificate->isWithinValidityPeriod(new DateTimeImmutable('2026-06-15')));
+ * assert($certificate->isExpired(new DateTimeImmutable('2027-06-15')));
+ * ```
  *
  * References: RFC 5280 (X.509); RFC 4514 (DN strings); Apache mod_ssl
  * environment variables; nginx ngx_http_ssl_module variables; ADR-007.

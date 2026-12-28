@@ -27,7 +27,27 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Example:
  *
- *     $response = (new MiddlewareStep([$cors, $auth], $router))->handle($request);
+ * ```php
+ * use KaririCode\Http\Core\Handler\MiddlewareStep;
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Core\Message\Stream;
+ * use KaririCode\Http\Core\Middleware\TrailingSlashMiddleware;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $controller = new class implements RequestHandlerInterface {
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         return new Response(200, body: Stream::fromString($request->getUri()->getPath()));
+ *     }
+ * };
+ * $step = new MiddlewareStep([new TrailingSlashMiddleware(redirect: false)], $controller);
+ * $response = $step->handle(new ServerRequest('PUT', '/orders/42/'));
+ *
+ * assert((string) $response->getBody() === '/orders/42');
+ * ```
  *
  * References: PSR-15 RequestHandlerInterface; ADR-002.
  *

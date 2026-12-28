@@ -26,7 +26,19 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     $response->withStatus(200, "OK\r\nX: y");   // InvalidReasonPhraseException HTTP_1706
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Exception\InvalidReasonPhraseException;
+ *
+ * try {
+ *     (new Response())->withStatus(200, "OK\r\nSet-Cookie: admin=1");   // header injection attempt
+ * } catch (InvalidReasonPhraseException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1706);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

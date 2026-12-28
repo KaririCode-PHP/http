@@ -28,7 +28,22 @@ use KaririCode\Contract\Exception\Configuration;
  *
  * Example:
  *
- *     (new HttpNormalizer())->normalize(new \stdClass());   // UnsupportedRequestException HTTP_1711
+ * ```php
+ * use KaririCode\Http\Exception\UnsupportedRequestException;
+ * use KaririCode\Http\Integration\HttpNormalizer;
+ *
+ * $normalizer = new HttpNormalizer();
+ * assert(! $normalizer->canNormalize(new stdClass()));   // ask this first
+ *
+ * try {
+ *     $normalizer->normalize(new stdClass());
+ * } catch (UnsupportedRequestException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->getCode() === 1711);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

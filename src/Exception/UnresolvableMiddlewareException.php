@@ -25,7 +25,26 @@ namespace KaririCode\Http\Exception;
  *
  * Example:
  *
- *     $routes->get('/admin', $action)->middleware('auth.jwt');   // nothing bound to auth.jwt: UnresolvableMiddlewareException HTTP_1766
+ * ```php
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Exception\UnresolvableMiddlewareException;
+ * use KaririCode\Http\Integration\RouterRequestHandler;
+ * use KaririCode\Router\Core\RouteRegistry;
+ *
+ * $routes = new RouteRegistry();
+ * $routes->get('/admin', static fn (): string => 'Sales report', middleware: ['auth.jwt']);
+ * // the container knows the handlers but has nothing bound to auth.jwt
+ * $resolver = static fn (mixed $target): mixed => $target === 'auth.jwt' ? null : $target;
+ *
+ * try {
+ *     (new RouterRequestHandler($routes, $resolver))->handle(new ServerRequest('GET', '/admin'));
+ * } catch (UnresolvableMiddlewareException $e) {
+ *     $refused = $e;   // the route is not served without its guard
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->middleware === 'auth.jwt' && $refused->getCode() === 1766);
+ * ```
  *
  * References: PSR-7; KaririCode Specification 4.8.1 §8.4, E-047, E-073 …
  * E-076; ADR-003, ADR-009.

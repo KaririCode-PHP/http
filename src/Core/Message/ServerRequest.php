@@ -36,8 +36,20 @@ use Psr\Http\Message\UriInterface;
  *
  * Example:
  *
- *     $request = ServerRequest::fromGlobals();
- *     $page = (int) ($request->getQueryParams()['page'] ?? 1);
+ * ```php
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ *
+ * $request = ServerRequest::fromServer([
+ *     'REQUEST_METHOD' => 'GET',
+ *     'REQUEST_URI' => '/orders?page=2',
+ *     'HTTP_HOST' => 'shop.example.com',
+ *     'HTTP_ACCEPT' => 'application/json',
+ * ]);
+ *
+ * assert($request->getUri()->getHost() === 'shop.example.com');
+ * assert($request->getUri()->getQuery() === 'page=2');
+ * assert($request->getHeaderLine('Accept') === 'application/json');
+ * ```
  *
  * References: PSR-7 ServerRequestInterface; RFC 9112 §3.2 (request target),
  * §3.2.2 and RFC 9110 §7.2 (Host); RFC 3986 §3.2.2; ADR-005.

@@ -34,7 +34,31 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Example:
  *
- *     $app = (new MiddlewareDispatcher($router))->pipe(new CorsMiddleware(CorsConfiguration::singleOrigin('https://app.example.com')));
+ * ```php
+ * use KaririCode\Http\Core\Message\Response;
+ * use KaririCode\Http\Core\Message\ServerRequest;
+ * use KaririCode\Http\Core\Middleware\CorsConfiguration;
+ * use KaririCode\Http\Core\Middleware\CorsMiddleware;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $controller = new class implements RequestHandlerInterface {
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         return new Response(200);
+ *     }
+ * };
+ * $cors = new CorsMiddleware(CorsConfiguration::singleOrigin('https://app.example.com'));
+ * $preflight = new ServerRequest('OPTIONS', '/orders', [
+ *     'Origin' => 'https://app.example.com',
+ *     'Access-Control-Request-Method' => 'DELETE',
+ * ]);
+ * $response = $cors->process($preflight, $controller);
+ *
+ * assert($response->getStatusCode() === 204);
+ * assert($response->getHeaderLine('Access-Control-Allow-Origin') === 'https://app.example.com');
+ * ```
  *
  * References: Fetch Standard §3.2 (CORS protocol) and §3.2.3 (Vary);
  * RFC 9110 §12.5.5 (Vary); ADR-006.

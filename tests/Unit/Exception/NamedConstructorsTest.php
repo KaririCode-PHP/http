@@ -21,6 +21,7 @@ use KaririCode\Http\Exception\InvalidPortException;
 use KaririCode\Http\Exception\InvalidProtocolVersionException;
 use KaririCode\Http\Exception\InvalidReasonPhraseException;
 use KaririCode\Http\Exception\InvalidRequestTargetException;
+use KaririCode\Http\Exception\InvalidResponseLimitException;
 use KaririCode\Http\Exception\InvalidSchemeException;
 use KaririCode\Http\Exception\InvalidStatusCodeException;
 use KaririCode\Http\Exception\InvalidStreamModeException;
@@ -32,6 +33,7 @@ use KaririCode\Http\Exception\InvalidUploadedFilesException;
 use KaririCode\Http\Exception\InvalidVerifyDepthException;
 use KaririCode\Http\Exception\NegativeMaxAgeException;
 use KaririCode\Http\Exception\NetworkFailureException;
+use KaririCode\Http\Exception\ResponseTooLargeException;
 use KaririCode\Http\Exception\StreamDetachedException;
 use KaririCode\Http\Exception\StreamNotReadableException;
 use KaririCode\Http\Exception\StreamNotSeekableException;
@@ -93,8 +95,10 @@ use ReflectionMethod;
 #[CoversClass(UploadAlreadyMovedException::class)]
 #[CoversClass(UploadErrorException::class)]
 #[CoversClass(UploadMoveFailedException::class)]
+#[CoversClass(InvalidResponseLimitException::class)]
 #[CoversClass(InvalidTimeoutException::class)]
 #[CoversClass(NetworkFailureException::class)]
+#[CoversClass(ResponseTooLargeException::class)]
 #[CoversClass(UnparsableResponseException::class)]
 #[CoversClass(UnsendableRequestException::class)]
 final class NamedConstructorsTest extends TestCase
@@ -111,6 +115,13 @@ final class NamedConstructorsTest extends TestCase
                 Category::Configuration,
                 '[HTTP_1767] A client timeout must be a positive number of seconds.',
                 ['timeout' => -1.0],
+            ],
+            'InvalidResponseLimitException::belowOneByte' => [
+                static fn(): ExceptionInterface => InvalidResponseLimitException::belowOneByte(limit: 0),
+                HttpCode::InvalidResponseLimit,
+                Category::Configuration,
+                '[HTTP_1768] A client response limit must be at least one byte.',
+                ['limit' => 0],
             ],
             'UnsendableRequestException::withoutHost' => [
                 static fn(): ExceptionInterface => UnsendableRequestException::withoutHost(request: $request),
@@ -131,6 +142,13 @@ final class NamedConstructorsTest extends TestCase
                 HttpCode::UnsendableRequest,
                 Category::Configuration,
                 '[HTTP_1780] The client sends HTTP/1.0 and HTTP/1.1 requests only.',
+                ['request' => $request],
+            ],
+            'UnsendableRequestException::malformed' => [
+                static fn(): ExceptionInterface => UnsendableRequestException::malformed(request: $request),
+                HttpCode::UnsendableRequest,
+                Category::Configuration,
+                '[HTTP_1780] The client sends a method, a target and header fields in the grammar of HTTP only.',
                 ['request' => $request],
             ],
             'NetworkFailureException::unreachable' => [
@@ -158,7 +176,7 @@ final class NamedConstructorsTest extends TestCase
                 static fn(): ExceptionInterface => NetworkFailureException::cutShort(request: $request),
                 HttpCode::NetworkFailure,
                 Category::Runtime,
-                '[HTTP_1781] The connection closed before the response body reached its Content-Length.',
+                '[HTTP_1781] The connection closed before the whole response body arrived.',
                 ['request' => $request, 'cause' => ''],
             ],
             'UnparsableResponseException::withoutStatusLine' => [
@@ -181,6 +199,41 @@ final class NamedConstructorsTest extends TestCase
                 Category::Protocol,
                 '[HTTP_1782] The response carries a status or a header field a PSR-7 message cannot hold.',
                 [],
+            ],
+            'UnparsableResponseException::interimsOverLimit' => [
+                static fn(): ExceptionInterface => UnparsableResponseException::interimsOverLimit(),
+                HttpCode::UnparsableResponse,
+                Category::Protocol,
+                '[HTTP_1782] The interim answers before the response are longer than the client reads.',
+                [],
+            ],
+            'UnparsableResponseException::ambiguousLength' => [
+                static fn(): ExceptionInterface => UnparsableResponseException::ambiguousLength(),
+                HttpCode::UnparsableResponse,
+                Category::Protocol,
+                '[HTTP_1782] The Content-Length of the response is not one decimal length.',
+                [],
+            ],
+            'UnparsableResponseException::unknownTransferCoding' => [
+                static fn(): ExceptionInterface => UnparsableResponseException::unknownTransferCoding(),
+                HttpCode::UnparsableResponse,
+                Category::Protocol,
+                '[HTTP_1782] The response uses a transfer coding other than chunked, which the client does not ask for.',
+                [],
+            ],
+            'UnparsableResponseException::malformedChunk' => [
+                static fn(): ExceptionInterface => UnparsableResponseException::malformedChunk(),
+                HttpCode::UnparsableResponse,
+                Category::Protocol,
+                '[HTTP_1782] The response body breaks the chunked coding its header announces.',
+                [],
+            ],
+            'ResponseTooLargeException::overLimit' => [
+                static fn(): ExceptionInterface => ResponseTooLargeException::overLimit(limit: 1024),
+                HttpCode::ResponseTooLarge,
+                Category::Runtime,
+                '[HTTP_1783] The response content is larger than the client was told to keep.',
+                ['limit' => 1024],
             ],
             'InvalidHeaderNameException::notAToken' => [
                 static fn(): ExceptionInterface => InvalidHeaderNameException::notAToken(),
