@@ -79,7 +79,7 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.8.1",
+            "spec": "4.11.0",
             "error-code-range": "HTTP 1700–1799"
         },
         "branch-alias": {
@@ -120,7 +120,7 @@
         "test": "All suites (unit, conformance)",
         "phpstan": "PHPStan at level max",
         "psalm": "Psalm at errorLevel 1",
-        "complexity": "Specification 4.8.1 §13 budgets: cyclomatic, nesting, parameters",
+        "complexity": "Specification 4.11.0 §13 budgets: cyclomatic, nesting, parameters",
         "perf-audit": "Spec §13.3: loops whose cost grows with the square of their array",
         "perf-cachegrind": "Spec §13.4: instruction counts of the lanes http-message and http-dispatch (needs Valgrind)",
         "mutation": "Infection, MSI and covered MSI >= 80",

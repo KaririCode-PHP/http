@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.3.0] — 2026-12-28
+
 Read these before you update:
 
 - `HttpClient` and the TLS server options of
@@ -105,6 +107,9 @@ Read these before you update:
   which only the development of the package reads.
 - Tests that inject hostile input and expect a refusal run alone with
   `kcode test --group=fail-closed`, and `composer security` runs them.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ### Documentation
 
@@ -397,7 +402,11 @@ before publication; the fixes below were found on the way.
   registry tests, SBOM, ADR-001 to ADR-007, SPEC-001, the quality report and
   the security policy.
 
-[Unreleased]: https://github.com/KaririCode-PHP/http/compare/v6.2.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/http/compare/v6.3.0...HEAD
+[6.3.0]: https://github.com/KaririCode-PHP/http/compare/v6.2.0...v6.3.0
+[5.0.0]: https://github.com/KaririCode-PHP/http/compare/v4.2.0...v5.0.0
+[4.2.0]: https://github.com/KaririCode-PHP/http/compare/v4.1.0...v4.2.0
+[4.1.0]: https://github.com/KaririCode-PHP/http/compare/v4.0.0...v4.1.0
 [6.2.0]: https://github.com/KaririCode-PHP/http/compare/v6.1.1...v6.2.0
 [6.1.1]: https://github.com/KaririCode-PHP/http/compare/v6.1.0...v6.1.1
 [6.1.0]: https://github.com/KaririCode-PHP/http/compare/v6.0.1...v6.1.0

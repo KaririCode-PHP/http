@@ -436,7 +436,7 @@ final class SpecConformanceTest extends TestCase
         self::assertArrayNotHasKey('require-dev', $composer, 'the toolchain comes from devkit.php (ADR-004)');
         self::assertSame(['version' => '1.3', 'level' => 1], $composer['extra']['kariricode']['arfa'], '§29.3 G4');
         self::assertSame(['version' => '5.0', 'level' => 2], $composer['extra']['kariricode']['asvs'], '§22 and §29.3 G4');
-        self::assertSame('4.8.1', $composer['extra']['kariricode']['spec'], 'E-044');
+        self::assertSame('4.11.0', $composer['extra']['kariricode']['spec'], 'E-044');
         self::assertSame('HTTP 1700–1799', $composer['extra']['kariricode']['error-code-range']);
     }
 
