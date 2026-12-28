@@ -30,6 +30,8 @@ Read these before you update:
 - `HttpClient` fails where it used to return a body that was cut or could be
   read in two ways (1781, 1782), and refuses the malformed request of another
   PSR-7 package (1780).
+- `kariricode/exception` ^3.0 is required, and with it kariricode/router 6.0.3 or
+  later (see *Changed*).
 
 ### Security
 
@@ -58,8 +60,8 @@ Read these before you update:
   rewrites (`redirect: false`, or a method other than GET and HEAD):
   `//admin/` continues as `//admin`, not as `/admin`, so a middleware in front
   of it that decides by the path sees the same path. A redirect still collapses
-  them. Up to 6.0.2, kariricode/router itself matches `//admin` as `/admin`:
-  update it too (ADR-002, amendment).
+  them. kariricode/router follows the same rule from 6.0.3 on, the earliest
+  release that Composer installs with this one (ADR-002, amendment).
 
 ### Added
 
@@ -86,9 +88,11 @@ Read these before you update:
 
 ### Changed
 
-- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends. The
-  exceptions of this package keep their classes, families, codes and messages. Only code that builds
-  one of the seven concrete exceptions of `kariricode/exception` itself has to change: see its
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
   [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
 - The package declares OWASP ASVS 5.0 level 2 (`extra.kariricode.asvs`); it
   declared level 1. SECURITY.md gives each requirement of levels 1 and 2 one

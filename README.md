@@ -703,6 +703,12 @@ Existing calls do not change, but the client's address can be unknown,
   kariricode/websocket does, now refuses a client that has none of them: name
   its suites with `withCipherList()`, or pass `OPENSSL_DEFAULT_STREAM_CIPHERS`
   for PHP's list.
+- `kariricode/exception` ^3.0 is required, and Composer installs
+  kariricode/router 6.0.3 or later with it. Update them together:
+  `composer update kariricode/http --with-all-dependencies`. Code that uses
+  `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or
+  `InvalidFailureException` of kariricode/exception may have to change
+  ([upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30)).
 
 ## Upgrading from 6.0
 
