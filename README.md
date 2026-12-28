@@ -687,9 +687,9 @@ Existing calls do not change, but the client's address can be unknown,
   read. A rate limit or an access rule keyed by it needs an answer for null.
   If a middleware of yours removes Forwarded, pass `forwarded: false` instead.
 - X-Forwarded-Host, -Proto and -Port are read in the same place from the right
-  as the client's address, or as their only value, where 6.2 read the first
-  one. Each proxy overwrites them or adds to them as it adds to
-  X-Forwarded-For; otherwise the scheme or the host can change.
+  as the client's address, or as their only value. Each proxy overwrites them
+  or adds to them as it adds to X-Forwarded-For; otherwise the scheme or the
+  host can change.
 - A chunked body that stops before its last chunk is a network failure (1781).
   Two different lengths, a length that is not a decimal number, a broken chunk
   and a transfer coding other than chunked are an unparsable response (1782).

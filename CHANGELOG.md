@@ -38,8 +38,7 @@ Read these before you update:
   An entry it cannot read, or a Forwarded or X-Forwarded-For with a character no
   field may hold, is an unknown client, never a proxy.
 - X-Forwarded-Host, -Proto and -Port give the value in the same place from the
-  right as the client's address, or their only value. Until 6.2.0 the first
-  value was read.
+  right as the client's address, or their only value.
 - `HttpClient` refuses a request whose method, target, header name or header
   value is out of the grammar of HTTP, before it connects (1780). The messages
   of this package never hold one; those of another package can (ADR-013,
