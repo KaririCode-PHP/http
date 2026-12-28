@@ -14,6 +14,7 @@ use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidMessageException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -43,6 +44,7 @@ final class MessageValidationTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidHeaderNames')]
+    #[Group('fail-closed')]
     public function headerNamesMustBeTokens(string $name): void
     {
         $response = new Response();
@@ -83,6 +85,7 @@ final class MessageValidationTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidHeaderValues')]
+    #[Group('fail-closed')]
     public function headerValuesMustBeFieldValues(mixed $value): void
     {
         $request = new Request();
@@ -177,6 +180,7 @@ final class MessageValidationTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidMethods')]
+    #[Group('fail-closed')]
     public function methodsMustBeTokens(string $method): void
     {
         self::assertInvalid(HttpCode::InvalidMethod, static fn() => new Request($method));
@@ -205,6 +209,7 @@ final class MessageValidationTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidRequestTargets')]
+    #[Group('fail-closed')]
     public function requestTargetsAreOneWordWithoutControls(string $target): void
     {
         self::assertInvalid(HttpCode::InvalidRequestTarget, static fn() => (new Request())->withRequestTarget($target));
@@ -305,6 +310,7 @@ final class MessageValidationTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function reasonPhrasesCannotBreakTheStatusLine(): void
     {
         self::assertInvalid(HttpCode::InvalidReasonPhrase, static fn() => new Response(200, "OK\r\nX: y"));

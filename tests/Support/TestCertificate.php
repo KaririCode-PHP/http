@@ -16,6 +16,7 @@ final readonly class TestCertificate
         public \OpenSSLCertificate $certificate,
         public string $pem,
         public string $fingerprint,
+        private \OpenSSLAsymmetricKey $key,
     ) {}
 
     /**
@@ -55,7 +56,17 @@ final readonly class TestCertificate
         $fingerprint = openssl_x509_fingerprint($certificate, 'sha256');
         is_string($pem) && $fingerprint !== false || throw self::failure('fingerprint');
 
-        return new self($certificate, $pem, $fingerprint);
+        return new self($certificate, $pem, $fingerprint, $key);
+    }
+
+    /** A local TLS server needs the ephemeral private key as well as the public certificate. */
+    public function tlsBundle(): string
+    {
+        $privateKey = '';
+        openssl_pkey_export($this->key, $privateKey) || throw self::failure('private key');
+        is_string($privateKey) || throw self::failure('private key encoding');
+
+        return $this->pem . $privateKey;
     }
 
     private static function failure(string $what): \RuntimeException

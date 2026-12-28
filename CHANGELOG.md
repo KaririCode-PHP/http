@@ -18,6 +18,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Name the HTTP trust boundaries and residual deployment obligations in
+  the security record, map the existing trusted-proxy and fail-secure
+  controls, and select the existing negative tests for the DevKit
+  fail-closed suite. Verify HTTPS peer trust and hostname using disposable
+  local TLS certificates and the real PSR-18 transport, with no external
+  service. ASVS L2 and G6 remain pending independently verified evidence.
+
+
 - Adopt the signed, admitted DevKit 1.14.0 with first-party E-099
   cognitive complexity checks and unchanged analysis scope and ceilings.
   Remove the abandoned engineering dependency without runtime changes.

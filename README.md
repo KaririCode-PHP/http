@@ -162,7 +162,11 @@ echo '[', $head->getBody(), '] ', $head->getHeaderLine('Content-Length'), "\n";
 wrappers and returns the answer as a PSR-7 response (PSR-18). The runnable
 example uses the repository's existing loopback test server after
 `composer install`; it requires no external service. In application code,
-pass your service's URI instead of the fixture URL.
+pass your service's URI instead of the fixture URL. For protected requests,
+authorize the destination and require HTTPS in the calling application. The
+client verifies the TLS peer and its hostname via PHP's HTTPS stream and
+returns redirects without following them. The caller supplies the trust store
+and independently authorizes any later request.
 
 ```php
 use KaririCode\Http\Core\Client\HttpClient;
@@ -428,7 +432,13 @@ the failure ([ADR-009](docs/adr/ADR-009-one-class-per-failure.md)):
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision retains the historical KaririCode Specification 4.8.1, ARFA 1.3
+level 1 and ASVS 5.0 level 1 declarations (`composer.json`, `extra.kariricode`).
+Specification §22 requires ASVS L2 for HTTP; the component-owned security
+controls and fail-closed tests are tracked in [SECURITY.md](SECURITY.md), but
+L2 admission remains pending independently verified evidence. The historical
+quality record is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md);
+records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|

@@ -25,6 +25,7 @@ use KaririCode\Http\Core\Problem\ProblemDetails;
 use KaririCode\Http\Enum\StatusCode;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -83,6 +84,7 @@ final class ProblemDetailsTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aFaultOfTheServerShowsNeitherItsMessageNorItsCode(): void
     {
         $problem = self::problem((new ProblemDetails())->encode(Failure::of(new \LogicException('[IV_7250] SELECT * FROM ledger'))));

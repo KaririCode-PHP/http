@@ -12,6 +12,7 @@ use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidTrustedProxyException;
 use KaririCode\Http\Tests\Support\RecordingHandler;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
@@ -24,6 +25,7 @@ final class TrustedProxyMiddlewareTest extends TestCase
     // ── Who is trusted ───────────────────────────────────────────────────
 
     #[Test]
+    #[Group('fail-closed')]
     public function aRequestFromAPeerThatIsNotTrustedKeepsItsUriAndItsPeer(): void
     {
         $seen = self::through(new TrustedProxyMiddleware(['10.0.0.0/8']), self::request(peer: '203.0.113.9', headers: ['Forwarded' => 'for=198.51.100.1;proto=https;host=evil.example']));
@@ -109,6 +111,7 @@ final class TrustedProxyMiddlewareTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aFieldOutOfTheGrammarMovesNothing(): void
     {
         $middleware = new TrustedProxyMiddleware(['10.0.0.0/8']);

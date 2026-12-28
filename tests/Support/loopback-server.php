@@ -12,7 +12,10 @@ declare(strict_types=1);
  */
 
 $port = (int) ($argv[1] ?? 0);
-$server = stream_socket_server('tcp://127.0.0.1:' . $port, $errorCode, $errorMessage);
+$certificate = (string) ($argv[2] ?? '');
+$context = stream_context_create($certificate === '' ? [] : ['ssl' => ['local_cert' => $certificate]]);
+$transport = $certificate === '' ? 'tcp' : 'tls';
+$server = stream_socket_server($transport . '://127.0.0.1:' . $port, $errorCode, $errorMessage, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
 
 if ($server === false) {
     fwrite(STDERR, $errorMessage . PHP_EOL);

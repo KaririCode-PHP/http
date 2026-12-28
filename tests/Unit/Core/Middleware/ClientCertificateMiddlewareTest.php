@@ -14,6 +14,7 @@ use KaririCode\Http\Tests\Support\FixedClock;
 use KaririCode\Http\Tests\Support\RecordingHandler;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -35,6 +36,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
     // ── Without a certificate ────────────────────────────────────────────
 
     #[Test]
+    #[Group('fail-closed')]
     public function requireModeRefusesARequestWithoutCertificate(): void
     {
         $response = $this->process(self::mutual(), $this->request());
@@ -100,6 +102,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
 
     #[Test]
     #[DataProvider('failedVerifications')]
+    #[Group('fail-closed')]
     public function anyResultOtherThanSuccessIsAFailedVerification(string $verify): void
     {
         $request = $this->request(['SSL_CLIENT_VERIFY' => $verify, 'SSL_CLIENT_S_DN' => 'CN=service-a'] + self::VALID_PERIOD);
@@ -140,6 +143,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function forgedProxyHeadersCannotSatisfyRequireMode(): void
     {
         $withoutProxies = self::mutual();
@@ -167,6 +171,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aTrustedProxyThatReportsAFailureIsRefused(): void
     {
         $config = self::mutual()->withTrustedProxies([self::PROXY]);
@@ -222,6 +227,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function theDnAllowListIsEnforced(): void
     {
         $config = self::mutual()->withAllowedDns(['CN=api-gateway,O=Corp']);
@@ -233,6 +239,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function pinnedFingerprintsAreEnforced(): void
     {
         $config = self::mutual()->withTrustedProxies([self::PROXY])->withTrustedFingerprints(['AA:BB:CC:DD']);

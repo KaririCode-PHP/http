@@ -19,6 +19,7 @@ use KaririCode\Router\Core\RouteEntry;
 use KaririCode\Router\Core\RouteRegistry;
 use KaririCode\Router\Enum\TrailingSlashPolicy;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -210,6 +211,7 @@ final class RouterRequestHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aRedirectNeverNamesAnotherHost(): void
     {
         $routes = (new RouteRegistry(trailingSlash: TrailingSlashPolicy::Redirect))->get('/{slug}', 'record');
@@ -276,6 +278,7 @@ final class RouterRequestHandlerTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function middlewareThatDoesNotResolveFailsInsteadOfBeingSkipped(): void
     {
         $routes = (new RouteRegistry())->get('/admin', 'record', middleware: ['auth']);

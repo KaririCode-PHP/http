@@ -17,6 +17,7 @@ use KaririCode\Http\Exception\UnsendableRequestException;
 use KaririCode\Http\Tests\Support\LoopbackServer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -146,6 +147,7 @@ final class HttpClientTest extends TestCase
     /** @param class-string<ClientException> $type */
     #[Test]
     #[DataProvider('brokenAnswers')]
+    #[Group('fail-closed')]
     public function reportsAnAnswerItCannotUse(string $path, string $type, string $message): void
     {
         $request = new Request('GET', self::$server->url($path));
@@ -170,6 +172,7 @@ final class HttpClientTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function reportsAReadPastTheTimeout(): void
     {
         $request = new Request('GET', self::$server->url('/slow'));
@@ -181,6 +184,7 @@ final class HttpClientTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function reportsAServerItCannotReachWithoutTheUrl(): void
     {
         $request = new Request('GET', 'http://127.0.0.1:' . LoopbackServer::freePort() . '/private?token=secret');
@@ -206,6 +210,7 @@ final class HttpClientTest extends TestCase
 
     #[Test]
     #[DataProvider('unsendableRequests')]
+    #[Group('fail-closed')]
     public function refusesARequestItCannotSend(Request $request, string $message): void
     {
         $failure = self::failure(static fn(): mixed => new HttpClient()->sendRequest($request));
