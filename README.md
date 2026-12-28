@@ -187,7 +187,7 @@ this one:
 ## Requirements
 
 - PHP ^8.4
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.1
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0
 - [kariricode/router](https://github.com/KaririCode-PHP/router) ^6.0
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0
 - [psr/http-client](https://packagist.org/packages/psr/http-client) ^1.0

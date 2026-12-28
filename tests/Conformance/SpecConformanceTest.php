@@ -421,7 +421,7 @@ final class SpecConformanceTest extends TestCase
         self::assertSame(
             [
                 'php' => '^8.4',
-                'kariricode/exception' => '^2.1',
+                'kariricode/exception' => '^3.0',
                 'kariricode/router' => '^6.0',
                 'psr/clock' => '^1.0',
                 'psr/http-client' => '^1.0',

@@ -86,6 +86,10 @@ Read these before you update:
 
 ### Changed
 
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends. The
+  exceptions of this package keep their classes, families, codes and messages. Only code that builds
+  one of the seven concrete exceptions of `kariricode/exception` itself has to change: see its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
 - The package declares OWASP ASVS 5.0 level 2 (`extra.kariricode.asvs`); it
   declared level 1. SECURITY.md gives each requirement of levels 1 and 2 one
   place: verified here, with the tests that prove it, left to the application
