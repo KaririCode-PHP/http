@@ -45,13 +45,65 @@ standard.
   forwarded one or the scheme's default: the internal port does not hold for
   the client.
 
+## Amendment — a proxy that writes one family of fields (2026-12-28)
+
+Forwarded wins when both are present, and a proxy often writes X-Forwarded-*
+only: nginx passes on every field it is not told to set. A field no proxy in
+front of the application writes says nothing the application can trust, so the
+middleware must know which family the proxies write. The README asked the proxy
+to overwrite the X-Forwarded fields only.
+
+- `forwarded: false` ignores Forwarded. What to pass follows from what the
+  proxies in front of the application write (OWASP ASVS 5.0 V4.1.3):
+
+  | The proxies write | Options |
+  |---|---|
+  | Forwarded | none, the default |
+  | X-Forwarded-* only | `legacyHeaders: true, forwarded: false` |
+  | both, or some of each | `legacyHeaders: true`; the edge proxy overwrites or removes both families |
+
+- The default does not change in 6.x: a caller with `legacyHeaders: true`
+  whose proxies write both would read other fields. A next major should ask for
+  one family and read only that one.
+- The edge proxy also drops field names with an underscore: PHP reads
+  `X_Forwarded_For` as `X-Forwarded-For` (RFC 9110 §17.10; ADR-007, amendment).
+
+## Amendment — the fields are read from their end (2026-12-28)
+
+A proxy adds its entry at the end of a field, so the end is what can be
+believed, and what stands before it may be the client's.
+
+- The last 8 KiB and the last 32 members of a field are read, from the right.
+  What a client sent before the entries of the proxies changes neither how they
+  read nor the result, unless it holds a character no field may hold (below).
+- A member out of the grammar, or what a limit left unread, is an unknown hop
+  and ends the walk as `unknown` does: `client_address` is null. The peer is the
+  client only when no field forwards anything.
+- `ServerRequest` leaves out a header field with a character no field may hold.
+  A forwarded field left out that way is one unknown hop, and its text is not
+  read from the server parameters: the application may have removed the field
+  itself, and the middleware cannot tell the two apart. A client can make itself
+  unknown this way, never somebody else. X-Forwarded-Proto, -Host or -Port left
+  out that way moves nothing.
+- X-Forwarded-Proto, -Host and -Port give the value in the same place from the
+  right as the address, or their only value. When there are several and none in
+  that place, the URI keeps what it had.
+
+This replaces the second and the third point of the decision where they differ.
+
+Two limits stay. A proxy that adds to X-Forwarded-For and passes
+X-Forwarded-Host on as it came shifts the places, and a value a client wrote
+may stand in the one that is read: have each proxy add to all of them, or the
+one nearest the application overwrite them. A client whose own address is in a
+listed range is read as a proxy, so its fields are believed.
+
 ## Consequences
 
 - Rate limits, routes bound to a host and absolute links see the client,
   and the same request from an untrusted peer sees nothing of the fields.
-- X-Forwarded-Proto and -Host are trusted as the edge proxy wrote them; the
-  README asks that the edge proxy overwrite them, which is the convention
-  of the proxies that send them.
+- X-Forwarded-Proto and -Host are trusted as the proxies wrote them. A proxy
+  may overwrite them, as nginx does when told to, or add to them, as Apache
+  httpd's mod_proxy does with X-Forwarded-Host.
 - One more middleware for the Transport slot of kariricode/framework, in
   front of the rate limiter.
 
@@ -69,6 +121,7 @@ standard.
 
 - RFC 7239, Forwarded HTTP Extension, §4, §5.2–§5.4, §6 and §8.1:
   https://www.rfc-editor.org/rfc/rfc7239
-- RFC 9110, HTTP Semantics, §7.2 (Host): https://www.rfc-editor.org/rfc/rfc9110
+- RFC 9110, HTTP Semantics, §7.2 (Host) and §17.10 (application handling of
+  field names): https://www.rfc-editor.org/rfc/rfc9110
 - OWASP ASVS 5.0, V4.1.3.
 - ADR-007 (client-certificate trust).

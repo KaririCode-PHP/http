@@ -46,6 +46,30 @@ certificate with an invalid date never expired.
 - The verified certificate goes into the request attribute
   `client_certificate`; refusals are 403 with a JSON body.
 
+## Amendment — what the proxy must own (2026-12-28)
+
+Once the peer is trusted, every header counts on its own, and one the proxy
+does not write is the client's, so the checks hold only when the proxy owns
+every one of them. The documents said that the proxy overwrites "the headers",
+not which ones (OWASP ASVS 5.0 V4.1.3).
+
+- On every request the proxy sets or removes all of these:
+  `X-SSL-Client-Verify`, `X-SSL-Client-DN`, `X-SSL-Client-Issuer`,
+  `X-SSL-Client-Serial`, `X-SSL-Client-SHA256`, `X-SSL-Client-Fingerprint`,
+  `X-SSL-Client-Cert`, `X-SSL-Client-NotBefore`, `X-SSL-Client-NotAfter`,
+  `X-Client-DN` and `X-Client-Issuer-DN`.
+- It drops field names with an underscore. PHP keeps a field under its name
+  with hyphens written as underscores, so `X_SSL_Client_DN` and
+  `X-SSL-Client-DN` are one variable, and the last one wins (RFC 9110
+  §17.10). nginx drops them unless `underscores_in_headers` is on.
+- Pins are SHA-256 fingerprints. `X-SSL-Client-Fingerprint` holds what the
+  proxy writes, and the `$ssl_client_fingerprint` of nginx is SHA-1, which
+  ASVS 5.0 lists as legacy. When the proxy forwards the certificate
+  (`$ssl_client_escaped_cert`), the package computes SHA-256 from it.
+- The code does not change in 6.x: a deployment that pins SHA-1 values, or a
+  fingerprint without its certificate, works today. Refusing both is a
+  question for the next major.
+
 ## Consequences
 
 - Without trusted proxies, only TLS terminated by the web server counts; a
@@ -70,8 +94,9 @@ certificate with an invalid date never expired.
 ## References
 
 - RFC 8446 §4.4.2 (client Certificate); RFC 5280; RFC 4514; RFC 4632 (CIDR).
+- RFC 9110 §17.10 (application handling of field names).
 - Apache mod_ssl environment variables; nginx ngx_http_ssl_module
   (`$ssl_client_verify`, `$ssl_client_escaped_cert`).
-- OWASP Transport Layer Security Cheat Sheet; CWE-290 (authentication bypass
-  by spoofing).
+- OWASP Transport Layer Security Cheat Sheet; OWASP ASVS 5.0 V4.1.3 and
+  Appendix C; CWE-290 (authentication bypass by spoofing).
 - PSR-20 (Clock).

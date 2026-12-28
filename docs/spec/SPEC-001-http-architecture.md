@@ -1,7 +1,7 @@
 # SPEC-001 — kariricode/http Architecture
 
-**Version:** 6.1.0 · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
-**Date:** 2026-12-18 (6.0.0 of 2026-12-07, 4.0.0 of 2026-11-27; first written 2026-03-03)
+**Version:** 6.2.0 · **Spec:** KaririCode 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 2
+**Date:** 2026-12-21 (6.1.0 of 2026-12-18, 6.0.0 of 2026-12-07, 4.0.0 of 2026-11-27; first written 2026-03-03)
 
 ## 1. Scope
 
@@ -13,7 +13,7 @@ message validates what it holds, so no value can split the wire format
 (ADR-005). It is not an HTTP server and does not parse raw requests: PHP's
 SAPI (or a runtime that builds PSR-7 requests) does.
 
-Dependencies: `kariricode/exception` ^2.0.2 (family bases, code table),
+Dependencies: `kariricode/exception` ^2.1 (family bases, code table),
 `kariricode/router` ^6.0 (imported only by `src/Integration`), and the PSR
 interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 `psr/http-server-handler` ^1.0, `psr/http-server-middleware` ^1.0,
@@ -35,6 +35,7 @@ interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 | `Core\Message\Silently` | final, static | runs a filesystem call with warnings turned into return values |
 | `Core\Factory\HttpFactory` | final, PSR-17 | the six factories |
 | `Core\Client\HttpClient` | final readonly, PSR-18 | sends a request through PHP's stream wrappers (§16, ADR-013) |
+| `Core\Client\ResponseContent` | final readonly, `@internal` | reads the content of an answer to the end its header fields frame (§16) |
 | `Core\Handler\MiddlewareDispatcher` | final, PSR-15 handler | middleware queue in front of a fallback |
 | `Core\Handler\MiddlewareStep` | final readonly, PSR-15 handler | one immutable step of a queue |
 | `Core\Middleware\CorsMiddleware` | final, PSR-15 | CORS preflights and response headers (§8) |
@@ -61,9 +62,9 @@ interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 | `Exception\InvalidUriException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode` | the base of 1720–1723 |
 | `Exception\StreamException` | abstract, `\RuntimeException`, `CarriesErrorCode` | the base of 1730–1735 |
 | `Exception\UploadedFileException` | abstract, `\RuntimeException`, `CarriesErrorCode` | the base of 1740–1742 |
-| `Exception\InvalidConfigurationException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode`, Configuration | the base of 1760–1767 |
-| `Exception\ClientException` | abstract, `\RuntimeException`, `CarriesErrorCode`, PSR-18 | the base of 1780–1782 (ADR-013) |
-| `Exception\…Exception` | 38 final classes, one per code, each in one family | the failures; §14 lists them |
+| `Exception\InvalidConfigurationException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode`, Configuration | the base of 1760–1768 |
+| `Exception\ClientException` | abstract, `\RuntimeException`, `CarriesErrorCode`, PSR-18 | the base of 1780–1783 (ADR-013) |
+| `Exception\…Exception` | 40 final classes, one per code, each in one family | the failures; §14 lists them |
 
 ## 3. Messages
 
@@ -161,7 +162,9 @@ result    attribute "client_certificate"; refusals 403 JSON.
 
 `TlsConfiguration` validates the verify depth (≥ 1, 1765) and the trusted
 proxies (1763), and gives `toStreamContextOptions()` for PHP servers that
-terminate TLS themselves.
+terminate TLS themselves: TLS 1.2 or later, with the suites of `$cipherList`,
+else `RECOMMENDED_CIPHERS`. PHP streams have no option for the suites of TLS
+1.3, so `$cipherSuites` has no effect there (ADR-013, amendments).
 
 ## 10. Router integration
 
@@ -228,9 +231,9 @@ The body is `application/problem+json`: `type` `about:blank`, `title` the
 status phrase, `status`, `detail` the failure's text, and the extension
 members `code`, `errors` (`detail`, `pointer`, `code` per field error) and
 `correlationId` when present; `debug` (class and message of the cause) only
-when the encoder is built with `debug: true`. Faults of the server are
-reported through the middleware's closure and never show their message or
-code.
+when the encoder is built with `debug: true`. Faults of the server never
+show their message or code. The middleware hands each one to its `report`
+closure, the only record of it: without the closure a fault leaves no trace.
 
 ## 14. Failures
 
@@ -277,9 +280,11 @@ against its state, and the settings, `Runtime` for a resource that failed.
 | HTTP_1765 | `InvalidVerifyDepthException` | `InvalidConfigurationException` | Configuration | `belowOne()` |
 | HTTP_1766 | `UnresolvableMiddlewareException` | `InvalidConfigurationException` | Configuration | `notPsr15()` |
 | HTTP_1767 | `InvalidTimeoutException` | `InvalidConfigurationException` | Configuration | `notPositive()` |
-| HTTP_1780 | `UnsendableRequestException` | `ClientException` | Configuration | `withoutHost()`, `unsupportedScheme()`, `unsupportedProtocolVersion()` |
+| HTTP_1768 | `InvalidResponseLimitException` | `InvalidConfigurationException` | Configuration | `belowOneByte()` |
+| HTTP_1780 | `UnsendableRequestException` | `ClientException` | Configuration | `withoutHost()`, `unsupportedScheme()`, `unsupportedProtocolVersion()`, `malformed()` |
 | HTTP_1781 | `NetworkFailureException` | `ClientException` | Runtime | `unreachable()`, `noAnswer()`, `timedOut()`, `cutShort()` |
-| HTTP_1782 | `UnparsableResponseException` | `ClientException` | Protocol | `withoutStatusLine()`, `malformedHeader()`, `rejected()` |
+| HTTP_1782 | `UnparsableResponseException` | `ClientException` | Protocol | `withoutStatusLine()`, `malformedHeader()`, `rejected()`, `interimsOverLimit()`, `ambiguousLength()`, `unknownTransferCoding()`, `malformedChunk()` |
+| HTTP_1783 | `ResponseTooLargeException` | `ClientException` | Runtime | `overLimit()` |
 
 ## 15. Trusted proxies
 
@@ -287,9 +292,15 @@ against its state, and the settings, `Runtime` for a resource that failed.
 in front of the application (1763 for an entry that is neither) and reads
 the forwarded fields only when REMOTE_ADDR is one of them (ADR-012).
 `ForwardedHops` reads Forwarded (RFC 7239) or, with `legacyHeaders`,
-X-Forwarded-For and the first value of X-Forwarded-Proto, -Host and -Port;
-Forwarded wins. A field longer than 8 KiB, with more than 32 hops, a
-parameter out of the grammar or named twice in one element gives no hops.
+X-Forwarded-For and, in the same place from the right or when it is the only
+one, the value of X-Forwarded-Proto, -Host and -Port; Forwarded wins when it
+has a member, and `forwarded: false` ignores it, for proxies that do not write
+it (ADR-012, amendments). The last 8 KiB and the last 32 members of a field are
+read. A member out of the grammar or with a parameter named twice, and what a
+limit left unread, is an unknown hop. So is a field `ServerRequest` left out for
+a character no field may hold: its text is not read, and a client that sends one
+makes itself unknown. When it is X-Forwarded-Proto, -Host or -Port, the URI
+keeps what it had.
 The chain is read from the right past every trusted address; the first
 untrusted hop is the client, and a node written as `unknown` or obfuscated
 stops the walk with an unknown client. The client's address is the
@@ -303,14 +314,36 @@ moves, the port is the forwarded one or the scheme's default.
 `HttpClient` sends a PSR-7 request and returns the answer as a PSR-7
 response (PSR-18), through PHP's http and https stream wrappers (ADR-013).
 The request URI names a host, with http or https, and the version is
-HTTP/1.0 or HTTP/1.1, or nothing is sent (1780). A Content-Length the request
-carries is dropped; PHP writes one from the body it sends.
+HTTP/1.0 or HTTP/1.1, or nothing is sent (1780). Nor is a request whose method,
+target, header name or header value is out of the grammar of HTTP, which one of
+another PSR-7 package can carry (1780). A Content-Length or a
+Transfer-Encoding the request carries is dropped; PHP writes a Content-Length
+from the body it sends.
 
 The answer comes back as the server gave it: 4xx and 5xx are responses, a
-redirect is returned and not followed, and PHP skips interim 1xx answers, so
-the status is 200 or more. The body is read to the end and kept in memory.
-No connection, no answer, a read past the timeout or a body shorter than its
-Content-Length (outside HEAD, 204 and 304) is a network failure (1781); a
-status line or a field a PSR-7 response cannot hold is an unparsable response
-(1782). One timeout bounds the connection and each read (1767 when it is not
-positive); TLS verifies the peer and its name, as PHP does by default.
+redirect is returned and not followed, and interim 1xx answers other than 101
+are skipped: the first by PHP, the others by the client, which reads at most
+64 KiB of header sections itself (1782). `ResponseContent` reads the body into
+memory, to the end its header fields frame and no further (RFC 9112 §6.3):
+
+| Answer | Its body |
+|---|---|
+| to a HEAD; 1xx, 204 or 304 | none |
+| Transfer-Encoding: chunked | the chunks up to the last one; the field leaves the response, and so does a Content-Length, which it overrides |
+| Content-Length | that many bytes; a length repeated in a list or in several fields is stated once |
+| neither | what arrives until the server closes |
+
+No connection, no answer, a read past the timeout or a body that stops before
+its end is a network failure (1781). A status line or a field a PSR-7
+response cannot hold, two different lengths, a length that is not a decimal
+number, a chunk that breaks the coding and a transfer coding other than
+chunked are an unparsable response (1782). A body over `maxResponseBytes` is
+1783, refused before it is read when the server announced its size; without
+the parameter there is no limit (1768 for one below a byte). One timeout
+bounds the connection and each read (1767 when it is not positive).
+
+TLS verifies the peer and its name, as PHP does by default, and is TLS 1.2 or
+later. Over 1.2 the client offers `TlsConfiguration::RECOMMENDED_CIPHERS`, or
+the suites of `cipherList`; null offers PHP's own list. A connection that
+failed says why in `$cause`, every reason PHP gave from the first to the last,
+without the URL.
