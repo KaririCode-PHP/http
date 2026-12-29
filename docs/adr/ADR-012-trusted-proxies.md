@@ -97,6 +97,18 @@ may stand in the one that is read: have each proxy add to all of them, or the
 one nearest the application overwrite them. A client whose own address is in a
 listed range is read as a proxy, so its fields are believed.
 
+## Amendment — 6.3.0 (2026-12-28)
+
+The amendment above narrows what the middleware believes within 6.x: a chain
+that it cannot read has an unknown client, and X-Forwarded-Proto, -Host and
+-Port count in one place only. KaririCode Specification 4.11.0 §32.3 does not
+allow that within a major version, and makes no exception for security. It is
+therefore an exception of this package, and the README names it under
+*Compatibility*. It does not wait for 7.0, because rate limits and access rules
+rest on the address of the client. There is no way back: an application gives a
+null address no access, and each proxy overwrites those fields or adds to all of
+them.
+
 ## Consequences
 
 - Rate limits, routes bound to a host and absolute links see the client,

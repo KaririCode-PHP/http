@@ -116,6 +116,19 @@ up to the server.
 - Warnings and notices of PHP's stream layer end a read as a failure (1781).
   Other errors, such as a deprecation an autoloader raises meanwhile, do not.
 
+## Amendment — 6.3.0 (2026-12-28)
+
+The four amendments above narrow what 6.2 accepted: a request out of the
+grammar of HTTP is not sent (1780), an answer that is cut short or has no single
+reading is not returned (1781, 1782), and a connection without TLS 1.2 or
+without a suite of `RECOMMENDED_CIPHERS` fails. KaririCode Specification 4.11.0
+§32.3 does not allow that within a major version, and makes no exception for
+security. These are therefore exceptions of this package, and the README names
+them under *Compatibility*. They do not wait for 7.0, because until then a
+caller could take part of an answer for the whole, and a connection could use a
+protocol that RFC 8996 deprecates. Only the suites have a way back: `cipherList`
+for the client, `withCipherList()` for the server options.
+
 ## Consequences
 
 - `psr/http-client` ^1.0 joins the runtime requirements, and the package

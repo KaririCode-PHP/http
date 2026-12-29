@@ -62,6 +62,17 @@ trace. It also described a PSR-11 dependency the code did not have.
   still collapse: the client sends a new request, which every middleware
   sees.
 
+## Amendment — 6.3.0 (2026-12-28)
+
+`TrailingSlashMiddleware` follows the rule above since 6.3.0: a path with extra
+slashes at its start, which 6.2 rewrote to a route, is now a 404. KaririCode
+Specification 4.11.0 §32.3 does not allow a minor version to narrow what it
+accepts, and makes no exception for security. It is therefore an exception of
+this package, and the README names it under *Compatibility*. It does not wait
+for 7.0, so that every middleware and the router decide by the same path. An
+application whose clients send such paths collapses the slashes in a middleware
+that runs before every other one.
+
 ## Consequences
 
 - The router stays free of PSR-7; only `src/Integration` imports it, and the
