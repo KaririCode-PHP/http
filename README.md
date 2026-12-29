@@ -772,6 +772,35 @@ to the application or its deployment, or not applicable.
 
 The 79 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
+6.3.0 makes five exceptions, for security ([Upgrading from 6.2](#upgrading-from-62)
+says more about the first four):
+
+- `HttpClient` refuses a request whose method, target, header name or header
+  value is out of the grammar of HTTP (`UnsendableRequestException`, 1780). 6.2
+  sent it. Only a message of another PSR-7 package can be one: correct it where
+  it is built.
+- `HttpClient` refuses an answer in chunks that is cut short
+  (`NetworkFailureException`, 1781), and one whose length, chunks or transfer
+  coding have no single reading (`UnparsableResponseException`, 1782). 6.2
+  returned what had arrived.
+- `HttpClient` and the server options of `TlsConfiguration` refuse TLS 1.0 and
+  1.1 and, over TLS 1.2, a suite outside `TlsConfiguration::RECOMMENDED_CIPHERS`.
+  6.2 left both to PHP and the system. Name other suites in `cipherList` or
+  `withCipherList()`; there is no way back to the old protocols.
+- `TrustedProxyMiddleware` gives null as `client_address` where it cannot read
+  the chain a proxy forwards, and takes X-Forwarded-Host, -Proto and -Port only
+  from the place of the client's address, or as their only value.
+- `TrailingSlashMiddleware` keeps the extra slashes at the start of a path that
+  it rewrites, so the router answers 404. 6.2 removed them. If your clients send
+  such paths, collapse the slashes in a middleware that runs before every other
+  one.
+
+They did not wait for 7.0, because until then a caller could take part of an
+answer for the whole, and a connection could use a protocol that RFC 8996
+deprecates ([ADR-013](docs/adr/ADR-013-http-client.md),
+[ADR-012](docs/adr/ADR-012-trusted-proxies.md),
+[ADR-002](docs/adr/ADR-002-router-integration.md)).
+
 ## Development
 
 The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)

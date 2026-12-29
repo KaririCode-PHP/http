@@ -6,6 +6,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- The README, under *Compatibility*, ADR-002, ADR-012 and ADR-013 name what 6.3.0 refuses
+  and 6.2 accepted, in the client, in TLS, behind a proxy and in a path with extra slashes, as
+  exceptions to the compatibility promise.
+
 ## [6.3.0] — 2026-12-28
 
 Read these before you update:
