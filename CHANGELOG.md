@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `SapiEmitter` adds every `Set-Cookie` of the response. The first one replaced
+  the cookies that PHP had set before, so a response with a cookie of its own
+  lost the `PHPSESSID` of `session_start()`, and the user the session, or a cookie
+  of `setcookie()`. Other fields still replace what PHP set.
+
 ### Changed
 
 - **Breaking:** `TrustedProxyMiddleware` takes `ForwardingFields::Forwarded`, the
