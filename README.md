@@ -166,7 +166,8 @@ this one:
   others. kariricode/websocket uses it for `wss://`.
   [SPEC-001 §9](docs/spec/SPEC-001-http-architecture.md#9-client-certificates)
 - **Trusted proxies.** The client's address, scheme and host from `Forwarded`,
-  from `X-Forwarded-*`, or from both, and only when a proxy you list connects.
+  or from `X-Forwarded-*`, whichever your proxies write, and only when a proxy
+  you list connects.
   `NetworkRange` tells whether an IPv4 or IPv6 address is in a CIDR range.
   [Trusted proxies](#trusted-proxies)
 
@@ -198,7 +199,7 @@ this one:
 - [psr/http-server-middleware](https://packagist.org/packages/psr/http-server-middleware)
   ^1.0
 - `ext-openssl`, suggested: `HttpClient` needs it for https, and certificate
-  fingerprints are then computed from the PEM instead of taken from a header
+  fingerprints are computed with it
 - `allow_url_fopen=1`, PHP's default, for `HttpClient`
 
 ## Installation
@@ -494,7 +495,7 @@ use KaririCode\Http\Core\Security\TlsConfiguration;
 $tls = TlsConfiguration::mutual('/etc/tls/server.pem', '/etc/tls/server.key', '/etc/tls/clients-ca.pem')
     ->withTrustedProxies(['10.0.0.0/8'])          // only these peers may send X-SSL-Client-* headers
     ->withAllowedDns(['CN=billing,O=Acme'])
-    ->withTrustedFingerprints(['3f:2a:…']);
+    ->withTrustedFingerprints(['3f:2a:…']);     // SHA-256, 64 digits
 
 $app->pipe(new ClientCertificateMiddleware($tls));
 // handlers read $request->getAttribute('client_certificate')
@@ -503,16 +504,17 @@ $app->pipe(new ClientCertificateMiddleware($tls));
 The certificate is believed only from the web server's `SSL_CLIENT_*`
 variables, or from `X-SSL-Client-*` headers when `REMOTE_ADDR` is a trusted
 proxy; from anyone else those headers are removed. Verification must read
-`SUCCESS`, and with pinning a certificate without a fingerprint is refused.
+`SUCCESS`, and with pinning the certificate itself must arrive.
 
 - A header a trusted proxy does not write is the client's own words. Behind a
   proxy, set or remove on every request `X-SSL-Client-Verify`, `-DN`, `-Issuer`,
   `-Serial`, `-SHA256`, `-Fingerprint`, `-Cert`, `-NotBefore` and `-NotAfter`,
   `X-Client-DN` and `X-Client-Issuer-DN`
   ([ADR-007](docs/adr/ADR-007-client-certificate-trust.md)).
-- Pin SHA-256 fingerprints and forward the certificate
-  (`$ssl_client_escaped_cert` in nginx): the package then computes the
-  fingerprint itself. The `$ssl_client_fingerprint` of nginx is SHA-1.
+- To pin fingerprints, forward the certificate (`$ssl_client_escaped_cert` in
+  nginx): the package computes its SHA-256 fingerprint, with ext-openssl, and
+  reads none from a header. A pin that is not a SHA-256 digest is refused
+  (1769); the `$ssl_client_fingerprint` of nginx is SHA-1.
 - Have the proxy drop field names with an underscore, as nginx does by default:
   PHP reads `X_SSL_Client_DN` as `X-SSL-Client-DN`.
 
@@ -544,11 +546,10 @@ echo (new TrustedProxyMiddleware(['10.0.0.0/8']))->process($request, $handler)->
   address that is not one is the client, so what a client writes to its left
   is never believed ([ADR-012](docs/adr/ADR-012-trusted-proxies.md)).
 - A field your proxies do not write is the client's own words, so say which
-  family they write (OWASP ASVS 5.0 V4.1.3). Forwarded (RFC 7239) is read by
-  default. For proxies that write X-Forwarded-* only, as nginx is usually set
-  up to, pass `legacyHeaders: true, forwarded: false`. With
-  `legacyHeaders: true` alone both are read and Forwarded wins, so the edge
-  proxy must overwrite or remove both.
+  family they write (OWASP ASVS 5.0 V4.1.3): `ForwardingFields::Forwarded`
+  (RFC 7239), the default, or `ForwardingFields::XForwarded` for proxies that
+  write X-Forwarded-*, as nginx is usually set up to. The other family is not
+  read.
 - Of X-Forwarded-Proto, -Host and -Port the value in the same place from the
   right as the client's address is read, or the only value. Each proxy either
   overwrites them or adds to them as it adds to X-Forwarded-For. The edge proxy
@@ -564,9 +565,8 @@ echo (new TrustedProxyMiddleware(['10.0.0.0/8']))->process($request, $handler)->
   requests together in a rate limit.
 - List proxies only: a client whose address is in a listed range is read as a
   proxy, and what it wrote is believed.
-- An IPv4 range does not hold the IPv4-mapped IPv6 form of its addresses. When
-  your server or a proxy reports `::ffff:10.0.0.5`, list `::ffff:10.0.0.0/104`
-  next to `10.0.0.0/8`.
+- An IPv4 range also holds the IPv4-mapped IPv6 form of its addresses, such as
+  `::ffff:10.0.0.5`, which a server that listens on both families reports.
 - Pass the attribute to kariricode/rate-limiter's `keyOf`, and place the
   middleware in front of anything that reads the host or the scheme.
 
@@ -671,10 +671,28 @@ the 5.x names keeps working ([ADR-009](docs/adr/ADR-009-one-class-per-failure.md
 | HTTP_1766 | `UnresolvableMiddlewareException` | `InvalidConfigurationException` | Configuration | `notPsr15()` |
 | HTTP_1767 | `InvalidTimeoutException` | `InvalidConfigurationException` | Configuration | `notPositive()` |
 | HTTP_1768 | `InvalidResponseLimitException` | `InvalidConfigurationException` | Configuration | `belowOneByte()` |
+| HTTP_1769 | `InvalidFingerprintException` | `InvalidConfigurationException` | Configuration | `notSha256()` |
 | HTTP_1780 | `UnsendableRequestException` | `ClientException` | Configuration | `withoutHost()`, `unsupportedScheme()`, `unsupportedProtocolVersion()`, `malformed()` |
 | HTTP_1781 | `NetworkFailureException` | `ClientException` | Runtime | `unreachable()`, `noAnswer()`, `timedOut()`, `cutShort()` |
 | HTTP_1782 | `UnparsableResponseException` | `ClientException` | Protocol | `withoutStatusLine()`, `malformedHeader()`, `rejected()`, `interimsOverLimit()`, `ambiguousLength()`, `unknownTransferCoding()`, `malformedChunk()` |
 | HTTP_1783 | `ResponseTooLargeException` | `ClientException` | Runtime | `overLimit()` |
+
+## Upgrading from 6.3
+
+7.0.0 (unreleased) trusts less of what a proxy passes on
+([ADR-007](docs/adr/ADR-007-client-certificate-trust.md) and
+[ADR-012](docs/adr/ADR-012-trusted-proxies.md), amendments):
+
+- `TrustedProxyMiddleware` takes the one family of fields the proxies write in
+  place of two flags: `legacyHeaders: true`, with or without
+  `forwarded: false`, becomes `ForwardingFields::XForwarded`, and nothing stays
+  `ForwardingFields::Forwarded`. Proxies that write some of each must agree on
+  one.
+- `TlsConfiguration` refuses a pin that is not a SHA-256 digest (1769), and a
+  fingerprint counts only when the certificate arrives with it: have the proxy
+  send `X-SSL-Client-Cert`.
+- An IPv4 range holds the IPv4-mapped IPv6 form of its addresses: a range such
+  as `::ffff:10.0.0.0/104` next to `10.0.0.0/8` is no longer needed.
 
 ## Upgrading from 6.2
 

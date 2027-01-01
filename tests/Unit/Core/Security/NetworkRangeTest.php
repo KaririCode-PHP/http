@@ -39,9 +39,16 @@ final class NetworkRangeTest extends TestCase
         yield 'IPv6 /32 outside' => ['2001:db8::/32', '2001:db9::1', false];
         yield 'IPv6 /127' => ['2001:db8::/127', '2001:db8::1', true];
         yield 'IPv6 spelling does not matter' => ['2001:db8::1', '2001:0db8:0000::0001', true];
-        yield 'IPv4-mapped IPv6 is another family' => ['10.0.0.0/8', '::ffff:10.0.0.1', false];
+        yield 'IPv4-mapped IPv6 of an address inside' => ['10.0.0.0/8', '::ffff:10.0.0.1', true];
+        yield 'IPv4-mapped IPv6 in hexadecimal' => ['10.0.0.0/8', '::ffff:a00:1', true];
+        yield 'IPv4-mapped IPv6 of an address outside' => ['10.0.0.0/8', '::ffff:11.0.0.1', false];
+        yield 'IPv4-mapped IPv6 of a single address' => ['10.0.0.1', '::ffff:10.0.0.2', false];
+        yield 'IPv4-compatible IPv6 is another family' => ['10.0.0.0/8', '::10.0.0.1', false];
+        yield 'IPv4 translated to IPv6 is another family' => ['10.0.0.0/8', '64:ff9b::10.0.0.1', false];
+        yield 'IPv6 is not in the range of every IPv4 address' => ['0.0.0.0/0', '2001:db8::1', false];
         yield 'IPv4-mapped range, inside' => ['::ffff:10.0.0.0/104', '::ffff:10.255.255.255', true];
         yield 'IPv4-mapped range, next' => ['::ffff:10.0.0.0/104', '::ffff:11.0.0.0', false];
+        yield 'IPv4 is not in a mapped range' => ['::ffff:10.0.0.0/104', '10.0.0.1', false];
         yield 'IPv4 is not in an IPv6 range' => ['::/0', '10.0.0.1', false];
         yield 'leading zeros are not an address' => ['10.0.0.1', '010.0.0.1', false];
         yield 'empty address' => ['10.0.0.0/8', '', false];

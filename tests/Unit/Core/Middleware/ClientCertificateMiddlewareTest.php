@@ -12,9 +12,11 @@ use KaririCode\Http\Core\Security\SystemClock;
 use KaririCode\Http\Core\Security\TlsConfiguration;
 use KaririCode\Http\Tests\Support\FixedClock;
 use KaririCode\Http\Tests\Support\RecordingHandler;
+use KaririCode\Http\Tests\Support\TestCertificate;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -188,7 +190,7 @@ final class ClientCertificateMiddlewareTest extends TestCase
         $certificate = $handler->last()->getAttribute(ClientCertificateMiddleware::ATTRIBUTE_KEY);
         self::assertInstanceOf(ClientCertificate::class, $certificate);
         self::assertSame('CN=admin,O=Corp', $certificate->subjectDn);
-        self::assertSame('aabbccdd', $certificate->fingerprint);
+        self::assertSame('', $certificate->fingerprint, 'the one the proxy wrote is not read');
         self::assertTrue($handler->last()->hasHeader('X-SSL-Client-DN'));
     }
 
@@ -262,16 +264,18 @@ final class ClientCertificateMiddlewareTest extends TestCase
 
     #[Test]
     #[Group('fail-closed')]
+    #[RequiresPhpExtension('openssl')]
     public function pinnedFingerprintsAreEnforced(): void
     {
-        $config = self::mutual()->withTrustedProxies([self::PROXY])->withTrustedFingerprints(['AA:BB:CC:DD']);
-        $pinned = $this->forgedRequest(self::PROXY);
-        $other = $pinned->withHeader('X-SSL-Client-SHA256', '11223344');
-        $missing = $pinned->withoutHeader('X-SSL-Client-SHA256');
+        $certificate = TestCertificate::create();
+        $config = self::mutual()->withTrustedProxies([self::PROXY])->withTrustedFingerprints([$certificate->fingerprint]);
+        $pinned = $this->forgedRequest(self::PROXY)->withHeader('X-SSL-Client-Cert', rawurlencode($certificate->pem));
+        $other = $pinned->withHeader('X-SSL-Client-Cert', rawurlencode(TestCertificate::create()->pem));
+        $alone = $this->forgedRequest(self::PROXY)->withHeader('X-SSL-Client-SHA256', $certificate->fingerprint)->withHeader('X-SSL-Client-Fingerprint', $certificate->fingerprint);
 
         self::assertSame(200, $this->process($config, $pinned)->getStatusCode());
         self::assertForbidden('Client certificate fingerprint not trusted', $this->process($config, $other));
-        self::assertForbidden('Client certificate fingerprint not trusted', $this->process($config, $missing));
+        self::assertForbidden('Client certificate fingerprint not trusted', $this->process($config, $alone));
     }
 
     #[Test]

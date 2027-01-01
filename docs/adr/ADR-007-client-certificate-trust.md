@@ -70,6 +70,23 @@ not which ones (OWASP ASVS 5.0 V4.1.3).
   fingerprint without its certificate, works today. Refusing both is a
   question for the next major.
 
+## Amendment — only SHA-256, and only from the certificate (2027-01-01)
+
+The two points the last amendment left to the next major, 7.0.0:
+
+- `TlsConfiguration` refuses a pin that is not a SHA-256 digest (HTTP_1769,
+  `InvalidFingerprintException`): 64 hexadecimal digits, with or without colons
+  or spaces between the bytes.
+- A fingerprint is computed from the certificate and never read from
+  `X-SSL-Client-SHA256` or `X-SSL-Client-Fingerprint`, whose algorithm the
+  package cannot know. With pins, a proxy forwards `X-SSL-Client-Cert` and PHP
+  has ext-openssl; without either, the certificate is refused.
+- `NetworkRange` compares the last 4 bytes of an IPv4-mapped IPv6 address with
+  an IPv4 range, as a server that listens on both families reports an IPv4 peer
+  as `::ffff:10.0.0.5` (RFC 4291 §2.5.5.2). It is the same host on the same
+  connection, so the range that lists it lists both forms. Other embeddings,
+  such as `64:ff9b::/96`, are other networks and stay out.
+
 ## Consequences
 
 - Without trusted proxies, only TLS terminated by the web server counts; a

@@ -9,10 +9,12 @@ use KaririCode\Http\Core\Security\PeerVerifyMode;
 use KaririCode\Http\Core\Security\TlsConfiguration;
 use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidConfigurationException;
+use KaririCode\Http\Exception\InvalidFingerprintException;
 use KaririCode\Http\Exception\InvalidTrustedProxyException;
 use KaririCode\Http\Tests\Support\TestCertificate;
 use KaririCode\Http\Tests\Support\TlsHandshake;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +24,9 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(PeerVerifyMode::class)]
 final class TlsConfigurationTest extends TestCase
 {
+    /** hash('sha256', 'certificate') */
+    private const string PIN = '03d66dd08835c1ca3f128cceacd1f31ac94163096b20f445ae84285bc0832d72';
+
     // ── Defaults ─────────────────────────────────────────────────────────
 
     #[Test]
@@ -133,10 +138,10 @@ final class TlsConfigurationTest extends TestCase
     public function withTrustedFingerprintsReturnsNewInstance(): void
     {
         $original = new TlsConfiguration();
-        $modified = $original->withTrustedFingerprints(['aa:bb:cc:dd']);
+        $modified = $original->withTrustedFingerprints([self::PIN]);
 
         self::assertSame([], $original->trustedFingerprints);
-        self::assertSame(['aa:bb:cc:dd'], $modified->trustedFingerprints);
+        self::assertSame([self::PIN], $modified->trustedFingerprints);
     }
 
     #[Test]
@@ -145,12 +150,12 @@ final class TlsConfigurationTest extends TestCase
         $config = TlsConfiguration::mutual('/cert.pem', '/key.pem', '/ca.pem')
             ->withVerifyDepth(3)
             ->withAllowedDns(['CN=api-gw'])
-            ->withTrustedFingerprints(['aabbccdd'])
+            ->withTrustedFingerprints([self::PIN])
             ->withCipherList('HIGH');
 
         self::assertSame(3, $config->verifyDepth);
         self::assertSame(['CN=api-gw'], $config->allowedDns);
-        self::assertSame(['aabbccdd'], $config->trustedFingerprints);
+        self::assertSame([self::PIN], $config->trustedFingerprints);
         self::assertSame('HIGH', $config->cipherList);
         self::assertTrue($config->isMutualTls());
     }
@@ -189,13 +194,13 @@ final class TlsConfigurationTest extends TestCase
     #[Test]
     public function isFingerprintTrustedWithPinning(): void
     {
-        $config = (new TlsConfiguration())->withTrustedFingerprints(['aa:bb:cc:dd:ee:ff']);
+        $config = (new TlsConfiguration())->withTrustedFingerprints([self::PIN]);
 
         self::assertTrue($config->hasFingerprintPinning());
-        self::assertTrue($config->isFingerprintTrusted('aa:bb:cc:dd:ee:ff'));
-        self::assertTrue($config->isFingerprintTrusted('AA:BB:CC:DD:EE:FF'));
-        self::assertTrue($config->isFingerprintTrusted('aabbccddeeff'));
-        self::assertFalse($config->isFingerprintTrusted('11:22:33:44:55:66'));
+        self::assertTrue($config->isFingerprintTrusted(self::PIN));
+        self::assertTrue($config->isFingerprintTrusted(strtoupper(self::PIN)));
+        self::assertTrue($config->isFingerprintTrusted(implode(':', str_split(self::PIN, 2))));
+        self::assertFalse($config->isFingerprintTrusted(hash('sha256', 'another certificate')));
     }
 
     // ── Stream Context ───────────────────────────────────────────────────
@@ -375,7 +380,7 @@ final class TlsConfigurationTest extends TestCase
             ->withCipherList('HIGH')
             ->withCipherSuites('TLS_AES_256_GCM_SHA384')
             ->withAllowedDns(['CN=a'])
-            ->withTrustedFingerprints(['aa']);
+            ->withTrustedFingerprints([self::PIN]);
 
         self::assertSame(['10.0.0.1'], $config->trustedProxies);
         self::assertSame(PeerVerifyMode::Require, $config->peerVerifyMode);
@@ -383,7 +388,7 @@ final class TlsConfigurationTest extends TestCase
         self::assertSame('HIGH', $config->cipherList);
         self::assertSame('TLS_AES_256_GCM_SHA384', $config->cipherSuites);
         self::assertSame(['CN=a'], $config->allowedDns);
-        self::assertSame(['aa'], $config->trustedFingerprints);
+        self::assertSame([self::PIN], $config->trustedFingerprints);
     }
 
     // ── Fingerprints ─────────────────────────────────────────────────────
@@ -391,12 +396,13 @@ final class TlsConfigurationTest extends TestCase
     #[Test]
     public function fingerprintsCompareHexDigitsOnly(): void
     {
-        $config = (new TlsConfiguration())->withTrustedFingerprints(['AA:BB:CC', '11 22 33']);
+        $other = hash('sha256', 'another certificate');
+        $config = (new TlsConfiguration())->withTrustedFingerprints([strtoupper(implode(':', str_split(self::PIN, 2))), implode(' ', str_split($other, 2))]);
 
-        self::assertTrue($config->isFingerprintTrusted('aabbcc'));
-        self::assertTrue($config->isFingerprintTrusted('11:22:33'));
-        self::assertFalse($config->isFingerprintTrusted('aabbc'), 'a prefix is not a match');
-        self::assertFalse($config->isFingerprintTrusted('aabbccdd'), 'a longer value is not a match');
+        self::assertTrue($config->isFingerprintTrusted(self::PIN));
+        self::assertTrue($config->isFingerprintTrusted($other));
+        self::assertFalse($config->isFingerprintTrusted(substr(self::PIN, 0, -1)), 'a prefix is not a match');
+        self::assertFalse($config->isFingerprintTrusted(self::PIN . 'aa'), 'a longer value is not a match');
         self::assertFalse($config->isFingerprintTrusted(''), 'a missing fingerprint never matches');
         self::assertFalse($config->isFingerprintTrusted('::'), 'separators alone are not a fingerprint');
     }
@@ -424,5 +430,31 @@ final class TlsConfigurationTest extends TestCase
         self::assertFalse((new TlsConfiguration(certFile: '/c.pem'))->hasServerCertificate());
         self::assertFalse((new TlsConfiguration(keyFile: '/k.pem'))->hasServerCertificate());
         self::assertTrue((new TlsConfiguration(certFile: '/c.pem', keyFile: '/k.pem'))->hasServerCertificate());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function valuesThatAreNoSha256Digest(): iterable
+    {
+        yield 'SHA-1, which nginx writes' => [sha1('certificate')];
+        yield 'SHA-512' => [hash('sha512', 'certificate')];
+        yield 'one digit short' => [substr(self::PIN, 1)];
+        yield 'one digit too many' => [self::PIN . 'a'];
+        yield 'not hexadecimal' => ['g' . substr(self::PIN, 1)];
+        yield 'two separators' => [substr(self::PIN, 0, 2) . '::' . substr(self::PIN, 2)];
+        yield 'a line break' => [self::PIN . "\n"];
+        yield 'nothing' => [''];
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('valuesThatAreNoSha256Digest')]
+    public function aPinIsASha256Digest(string $pin): void
+    {
+        try {
+            (new TlsConfiguration())->withTrustedFingerprints([self::PIN, $pin]);
+            self::fail('the pin was accepted');
+        } catch (InvalidFingerprintException $refused) {
+            self::assertSame([1769, $pin], [$refused->getCode(), $refused->fingerprint]);
+        }
     }
 }

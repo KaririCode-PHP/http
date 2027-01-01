@@ -109,6 +109,19 @@ rest on the address of the client. There is no way back: an application gives a
 null address no access, and each proxy overwrites those fields or adds to all of
 them.
 
+## Amendment — one family of fields (2027-01-01)
+
+With two flags, `legacyHeaders: true` alone read both families, and a client
+could then choose which one counted by sending a Forwarded that no proxy wrote.
+
+- From 7.0.0 the constructor takes `ForwardingFields`, `Forwarded` (the default)
+  or `XForwarded`, and reads only that family. An empty field of it does not
+  make the other one count.
+- Proxies that write some of each agree on one at the edge. Reading both needs
+  an edge proxy that owns both, which the middleware cannot check.
+- A listed IPv4 range also holds the IPv4-mapped IPv6 form of its addresses
+  (ADR-007, amendment), for the peer and for the hops.
+
 ## Consequences
 
 - Rate limits, routes bound to a host and absolute links see the client,

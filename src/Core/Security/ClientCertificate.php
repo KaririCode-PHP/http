@@ -90,7 +90,9 @@ final readonly class ClientCertificate
 
     /**
      * From X-SSL-Client-* headers. Use it only for requests from a trusted
-     * proxy: anyone else can send these headers (ADR-007).
+     * proxy: anyone else can send these headers (ADR-007). The fingerprint is
+     * computed from X-SSL-Client-Cert; one that comes without the certificate
+     * is not read, as the proxy may have written a SHA-1 digest.
      *
      * @param array<string, string> $headers lower-case header name => value
      */
@@ -98,13 +100,12 @@ final readonly class ClientCertificate
     {
         $header = static fn(string ...$names): string => array_values(array_filter(array_map(static fn(string $name): string => $headers[$name] ?? '', $names), static fn(string $value): bool => $value !== ''))[0] ?? '';
         $pem = rawurldecode($header('x-ssl-client-cert'));
-        $fingerprint = self::fingerprintOf($pem);
 
         return new self(
             subjectDn: $header('x-ssl-client-dn', 'x-client-dn'),
             issuerDn: $header('x-ssl-client-issuer', 'x-client-issuer-dn'),
             serialNumber: $header('x-ssl-client-serial'),
-            fingerprint: $fingerprint !== '' ? $fingerprint : $header('x-ssl-client-sha256', 'x-ssl-client-fingerprint'),
+            fingerprint: self::fingerprintOf($pem),
             validFrom: self::date($header('x-ssl-client-notbefore')),
             validTo: self::date($header('x-ssl-client-notafter')),
             pem: $pem,

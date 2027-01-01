@@ -25,7 +25,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * other peer those headers are removed before the request goes on, so no
  * handler can read a forged value. Verification must read SUCCESS: a
  * missing, NONE, GENEROUS or FAILED result is not a verified certificate.
- * With pinned fingerprints a certificate without a fingerprint is refused;
+ * With pinned fingerprints the certificate itself must arrive, because the
+ * fingerprint is computed from it;
  * the validity period is checked against the injected clock when the dates
  * are known. Refusals are 403 with a JSON body.
  *

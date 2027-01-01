@@ -6,6 +6,18 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `TrustedProxyMiddleware` takes `ForwardingFields::Forwarded`, the
+  default, or `ForwardingFields::XForwarded` in place of the flags `legacyHeaders` and
+  `forwarded`, and reads only the family of fields it names.
+- **Breaking:** `TlsConfiguration` refuses a pin that is not a SHA-256 digest (1769,
+  `InvalidFingerprintException`), and the fingerprint of a client certificate is
+  computed from the certificate, never read from a header. With pins, the proxy
+  forwards `X-SSL-Client-Cert`.
+- `NetworkRange`, and with it the trusted proxies, holds the IPv4-mapped IPv6 form of
+  the addresses of an IPv4 range: `::ffff:10.0.0.5` is in `10.0.0.0/8`.
+
 ### Documentation
 
 - The README, under *Compatibility*, ADR-002, ADR-012 and ADR-013 name what 6.3.0 refuses

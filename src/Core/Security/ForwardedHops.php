@@ -6,6 +6,7 @@ namespace KaririCode\Http\Core\Security;
 
 use Closure;
 use KaririCode\Http\Core\Message\HttpGrammar;
+use KaririCode\Http\Enum\ForwardingFields;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
@@ -31,7 +32,7 @@ use Psr\Http\Message\ServerRequestInterface;
  *
  * Example:
  *
- *     $hops = ForwardedHops::of(request: $request, legacyHeaders: false, forwarded: true);
+ *     $hops = ForwardedHops::of($request, ForwardingFields::Forwarded);
  *     $origin = $hops->origin(static fn(string $address): bool => $range->contains($address));
  *
  * References: RFC 7239 §4, §5.2–§5.4, §6 and §8.1; RFC 9110 §7.2 (Host);
@@ -61,12 +62,13 @@ final readonly class ForwardedHops
      */
     private function __construct(private array $hops) {}
 
-    /** The hops of the request: Forwarded when it has a member and $forwarded allows it, else the X-Forwarded fields when $legacyHeaders does. */
-    public static function of(ServerRequestInterface $request, bool $legacyHeaders, bool $forwarded): self
+    /** The hops of the request, from the one family of fields that the proxies write. */
+    public static function of(ServerRequestInterface $request, ForwardingFields $fields): self
     {
-        $hops = $forwarded ? self::forwarded(self::field($request, 'Forwarded')) : [];
-
-        return new self($hops === [] && $legacyHeaders ? self::legacy($request) : $hops);
+        return new self(match ($fields) {
+            ForwardingFields::Forwarded => self::forwarded(self::field($request, 'Forwarded')),
+            ForwardingFields::XForwarded => self::legacy($request),
+        });
     }
 
     /**

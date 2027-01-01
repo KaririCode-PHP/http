@@ -92,6 +92,7 @@ enum HttpCode: int implements ErrorCode
     case UnresolvableMiddleware = 1766;
     case InvalidTimeout = 1767;
     case InvalidResponseLimit = 1768;
+    case InvalidFingerprint = 1769;
     case UnsendableRequest = 1780;
     case NetworkFailure = 1781;
     case UnparsableResponse = 1782;

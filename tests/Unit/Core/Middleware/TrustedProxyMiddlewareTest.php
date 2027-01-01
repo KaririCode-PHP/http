@@ -8,6 +8,7 @@ use KaririCode\Http\Core\Message\ServerRequest;
 use KaririCode\Http\Core\Middleware\TrustedProxyMiddleware;
 use KaririCode\Http\Core\Security\ForwardedHops;
 use KaririCode\Http\Core\Security\NetworkRange;
+use KaririCode\Http\Enum\ForwardingFields;
 use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidTrustedProxyException;
 use KaririCode\Http\Tests\Support\RecordingHandler;
@@ -96,7 +97,7 @@ final class TrustedProxyMiddlewareTest extends TestCase
     public function anEntryTheClientForgedStaysLeftOfTheOneTheProxyAppended(): void
     {
         $forwarded = self::through(new TrustedProxyMiddleware(['10.0.0.0/8']), self::request(peer: '10.0.0.5', headers: ['Forwarded' => 'for=198.51.100.66;proto=http;host=forged.example, for=203.0.113.7;proto=https;host=shop.example']));
-        $legacy = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], legacyHeaders: true), self::request(peer: '10.0.0.5', headers: ['X-Forwarded-For' => '198.51.100.66, 203.0.113.7']));
+        $legacy = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], ForwardingFields::XForwarded), self::request(peer: '10.0.0.5', headers: ['X-Forwarded-For' => '198.51.100.66, 203.0.113.7']));
 
         self::assertSame('203.0.113.7', $forwarded->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS));
         self::assertSame('https://shop.example/orders?page=2', (string) $forwarded->getUri());
@@ -115,8 +116,7 @@ final class TrustedProxyMiddlewareTest extends TestCase
     #[Group('fail-closed')]
     public function onlyTheEndOfAFieldIsReadAndWhatIsLeftUnreadNamesNobody(): void
     {
-        $middleware = new TrustedProxyMiddleware(['10.0.0.0/8'], legacyHeaders: true);
-        $client = static fn(string $name, string $field): mixed => self::through($middleware, self::request(peer: '10.0.0.5', headers: [$name => $field]))->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS);
+        $client = static fn(string $name, string $field): mixed => self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], $name === 'Forwarded' ? ForwardingFields::Forwarded : ForwardingFields::XForwarded), self::request(peer: '10.0.0.5', headers: [$name => $field]))->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS);
         $padded = static fn(int $length): string => str_pad('for=203.0.113.7;note=', $length, 'x');
 
         self::assertSame('203.0.113.7', $client('Forwarded', $padded(8192)));
@@ -215,7 +215,7 @@ final class TrustedProxyMiddlewareTest extends TestCase
         $internal = 'http://app.internal:8080/orders?page=2';
         $shop = 'https://shop.example/orders?page=2';
 
-        yield 'Forwarded' => ['Forwarded', 'for=198.51.100.66;proto=http;host=forged.example', ['203.0.113.7', $shop]];
+        yield 'Forwarded' => ['Forwarded', 'for=198.51.100.66;proto=http;host=forged.example', ['10.0.0.5', $internal]];
         yield 'X-Forwarded-For' => ['X-Forwarded-For', '198.51.100.66', ['10.0.0.5', $internal]];
 
         foreach (["\x01", "\x7F"] as $character) {
@@ -250,7 +250,8 @@ final class TrustedProxyMiddlewareTest extends TestCase
         ];
         $server['HTTP_' . strtoupper(strtr($name, '-', '_'))] = $value;
 
-        $seen = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], legacyHeaders: true), ServerRequest::fromServer($server)->withoutHeader($name));
+        $fields = $name === 'Forwarded' ? ForwardingFields::Forwarded : ForwardingFields::XForwarded;
+        $seen = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], $fields), ServerRequest::fromServer($server)->withoutHeader($name));
 
         self::assertSame($expected, [$seen->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS), (string) $seen->getUri()]);
     }
@@ -297,7 +298,7 @@ final class TrustedProxyMiddlewareTest extends TestCase
         }
 
         self::assertSame(['10.0.0.5', $internal], self::seen(['X-Forwarded-For' => '']));
-        self::assertSame(['203.0.113.7', $internal], self::seen(headers: ['Forwarded' => ',', 'X-Forwarded-For' => '203.0.113.7'], both: true), 'the other field is read when both are');
+        self::assertSame(['10.0.0.5', $internal], self::seen(['Forwarded' => ',', 'X-Forwarded-For' => '203.0.113.7']), 'the other family is not read instead');
     }
 
     #[Test]
@@ -382,7 +383,7 @@ final class TrustedProxyMiddlewareTest extends TestCase
         $headers = ['X-Forwarded-For' => '198.51.100.66, 203.0.113.7, 10.0.0.9', 'X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'shop.example', 'X-Forwarded-Port' => '8443'];
 
         $ignored = self::through(new TrustedProxyMiddleware(['10.0.0.0/8']), self::request(peer: '10.0.0.5', headers: $headers));
-        $read = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], legacyHeaders: true), self::request(peer: '10.0.0.5', headers: $headers));
+        $read = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], ForwardingFields::XForwarded), self::request(peer: '10.0.0.5', headers: $headers));
 
         self::assertSame('10.0.0.5', $ignored->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS));
         self::assertSame('203.0.113.7', $read->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS));
@@ -390,13 +391,26 @@ final class TrustedProxyMiddlewareTest extends TestCase
     }
 
     #[Test]
-    public function forwardedWinsOverTheLegacyFields(): void
+    #[Group('fail-closed')]
+    public function onlyTheFamilyTheProxiesWriteIsRead(): void
     {
-        $headers = ['Forwarded' => 'for=203.0.113.7;proto=https;host=shop.example', 'X-Forwarded-For' => '198.51.100.66', 'X-Forwarded-Host' => 'other.example'];
+        $request = self::request(peer: '10.0.0.5', headers: ['Forwarded' => 'for=203.0.113.7;host=shop.example', 'X-Forwarded-For' => '198.51.100.66', 'X-Forwarded-Host' => 'other.example']);
+        $seen = static function (ForwardingFields $fields) use ($request): array {
+            $read = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], $fields), $request);
 
-        $seen = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], legacyHeaders: true), self::request(peer: '10.0.0.5', headers: $headers));
+            return [$read->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS), $read->getUri()->getHost()];
+        };
 
-        self::assertSame(['203.0.113.7', 'shop.example'], [$seen->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS), $seen->getUri()->getHost()]);
+        self::assertSame(['203.0.113.7', 'shop.example'], $seen(ForwardingFields::Forwarded));
+        self::assertSame(['198.51.100.66', 'other.example'], $seen(ForwardingFields::XForwarded));
+    }
+
+    #[Test]
+    public function aProxyThatTheServerReportsInTheMappedFormIsTrusted(): void
+    {
+        $seen = self::through(new TrustedProxyMiddleware(['10.0.0.0/8']), self::request(peer: '::ffff:10.0.0.5', headers: ['Forwarded' => 'for=203.0.113.7, for="[::ffff:10.0.0.9]"']));
+
+        self::assertSame('203.0.113.7', $seen->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS));
     }
 
     #[Test]
@@ -406,13 +420,10 @@ final class TrustedProxyMiddlewareTest extends TestCase
         $headers = ['Forwarded' => 'for=198.51.100.66;proto=http;host=forged.example', 'X-Forwarded-For' => '203.0.113.7', 'X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'shop.example'];
         $request = self::request(peer: '10.0.0.5', headers: $headers);
 
-        $legacy = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], legacyHeaders: true, forwarded: false), $request);
-        $neither = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], forwarded: false), $request);
+        $legacy = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], ForwardingFields::XForwarded), $request);
 
         self::assertSame('203.0.113.7', $legacy->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS));
         self::assertSame('https://shop.example/orders?page=2', (string) $legacy->getUri());
-        self::assertSame('10.0.0.5', $neither->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS));
-        self::assertSame('http://app.internal:8080/orders?page=2', (string) $neither->getUri());
     }
 
     #[Test]
@@ -420,7 +431,7 @@ final class TrustedProxyMiddlewareTest extends TestCase
     {
         $headers = ['X-Forwarded-For' => '[2001:db8::7]:4711, 203.0.113.9:5000', 'X-Forwarded-Proto' => ' https , http', 'X-Forwarded-Host' => ' shop.example, edge.internal'];
 
-        $seen = self::through(new TrustedProxyMiddleware(['10.0.0.0/8', '203.0.113.9'], legacyHeaders: true), self::request(peer: '10.0.0.5', headers: $headers));
+        $seen = self::through(new TrustedProxyMiddleware(['10.0.0.0/8', '203.0.113.9'], ForwardingFields::XForwarded), self::request(peer: '10.0.0.5', headers: $headers));
 
         self::assertSame('2001:db8::7', $seen->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS));
         self::assertSame('https://shop.example/orders?page=2', (string) $seen->getUri());
@@ -471,16 +482,16 @@ final class TrustedProxyMiddlewareTest extends TestCase
      *
      * @return array{mixed, string} the client's address and the URI
      */
-    private static function seen(array $headers, bool $both = false): array
+    private static function seen(array $headers): array
     {
-        $forwarded = $both || isset($headers['Forwarded']);
+        $fields = isset($headers['Forwarded']) ? ForwardingFields::Forwarded : ForwardingFields::XForwarded;
         $server = ['REMOTE_ADDR' => '10.0.0.5', 'HTTP_HOST' => 'app.internal:8080', 'REQUEST_URI' => '/orders?page=2'];
 
         foreach ($headers as $name => $value) {
             $server['HTTP_' . strtoupper(strtr($name, '-', '_'))] = $value;
         }
 
-        $seen = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], legacyHeaders: $both || !$forwarded, forwarded: $forwarded), ServerRequest::fromServer($server));
+        $seen = self::through(new TrustedProxyMiddleware(['10.0.0.0/8'], $fields), ServerRequest::fromServer($server));
 
         return [$seen->getAttribute(TrustedProxyMiddleware::CLIENT_ADDRESS), (string) $seen->getUri()];
     }
