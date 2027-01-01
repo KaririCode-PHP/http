@@ -118,7 +118,7 @@ final class ClientCertificateTest extends TestCase
         self::assertSame('CN=api-gateway,O=Corp', $certificate->subjectDn);
         self::assertSame('CN=Root CA,O=Corp', $certificate->issuerDn);
         self::assertSame('FF01', $certificate->serialNumber);
-        self::assertSame('aabbccdd', $certificate->fingerprint);
+        self::assertSame('', $certificate->fingerprint, 'without the certificate, the fingerprint in a header is not read');
         self::assertSame('2026-01-01T00:00:00+00:00', $certificate->validFrom?->format(\DATE_ATOM));
         self::assertSame('2027-12-31T23:59:59+00:00', $certificate->validTo?->format(\DATE_ATOM));
     }
@@ -135,7 +135,7 @@ final class ClientCertificateTest extends TestCase
 
         self::assertSame('CN=service-b', $certificate->subjectDn);
         self::assertSame('CN=CA', $certificate->issuerDn);
-        self::assertSame('1122', $certificate->fingerprint);
+        self::assertSame('', $certificate->fingerprint);
     }
 
     #[Test]
@@ -148,7 +148,7 @@ final class ClientCertificateTest extends TestCase
 
     #[Test]
     #[RequiresPhpExtension('openssl')]
-    public function anEscapedPemIsDecodedAndItsFingerprintBeatsTheHeader(): void
+    public function anEscapedPemIsDecodedAndItsFingerprintIsComputed(): void
     {
         $test = TestCertificate::create();
 

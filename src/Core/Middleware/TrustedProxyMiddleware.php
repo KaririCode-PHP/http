@@ -6,6 +6,7 @@ namespace KaririCode\Http\Core\Middleware;
 
 use KaririCode\Http\Core\Security\ForwardedHops;
 use KaririCode\Http\Core\Security\NetworkRange;
+use KaririCode\Http\Enum\ForwardingFields;
 use KaririCode\Http\Exception\InvalidTrustedProxyException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -17,8 +18,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * links and rate limits see the client instead of the last proxy: the
  * client's address goes to the `client_address` attribute, and the scheme,
  * host and port the client asked for go to the URI (and so to Host). They
- * come from the Forwarded field (RFC 7239) or, with `legacyHeaders`, from
- * X-Forwarded-For, -Proto, -Host and -Port, and only when the peer that
+ * come from the Forwarded field (RFC 7239) or, when that is the family the
+ * proxies write, from X-Forwarded-For, -Proto, -Host and -Port, and only when the peer that
  * connected (REMOTE_ADDR) is a trusted proxy: from anyone else those fields
  * are a client's own words and are ignored. The chain of addresses is read
  * from the right, past every trusted proxy, so the first address that is
@@ -32,11 +33,10 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Preconditions: placed before anything that reads the client address or
  * the URI's host and scheme (rate limits, routes bound to a host, absolute
- * links). The proxies listed write every family of fields that is read here:
- * one they pass through as the client sent it is the client's own words.
- * Forwarded is read, and wins, unless `forwarded` is false, so a proxy that
- * writes X-Forwarded-* only, as nginx is usually set up to, takes
- * `legacyHeaders: true, forwarded: false`. With `legacyHeaders`,
+ * links). The proxies listed write the family of fields that is read here: one
+ * they pass through as the client sent it is the client's own words. Forwarded
+ * is the default; nginx is usually set up to write X-Forwarded-* only, which
+ * takes ForwardingFields::XForwarded. Of that family,
  * X-Forwarded-Proto, -Host and -Port give the value in the same place from
  * the right as the client's address, or their only value: each proxy adds to
  * all of them or overwrites them. A client whose own address is in the list
@@ -91,13 +91,12 @@ final readonly class TrustedProxyMiddleware implements MiddlewareInterface
     private array $trusted;
 
     /**
-     * @param list<string> $trustedProxies the addresses or CIDR ranges of the proxies in front of the application
-     * @param bool         $legacyHeaders  also read X-Forwarded-For, -Proto, -Host and -Port, which proxies older than RFC 7239 send
-     * @param bool         $forwarded      read Forwarded; false when the proxies do not write it, since it is then the client's
+     * @param list<string>     $trustedProxies the addresses or CIDR ranges of the proxies in front of the application
+     * @param ForwardingFields $fields     the family of fields those proxies write; the other one is the client's, and is not read
      *
      * @throws InvalidTrustedProxyException 1763 for an entry that is neither an address nor a range
      */
-    public function __construct(array $trustedProxies, private bool $legacyHeaders = false, private bool $forwarded = true)
+    public function __construct(array $trustedProxies, private ForwardingFields $fields = ForwardingFields::Forwarded)
     {
         $trusted = [];
 
@@ -113,7 +112,7 @@ final readonly class TrustedProxyMiddleware implements MiddlewareInterface
     {
         $server = $request->getServerParams();
         $peer = isset($server['REMOTE_ADDR']) && is_string($server['REMOTE_ADDR']) ? $server['REMOTE_ADDR'] : null;
-        $origin = $peer !== null && $this->trusts($peer) ? ForwardedHops::of(request: $request, legacyHeaders: $this->legacyHeaders, forwarded: $this->forwarded)->origin($this->trusts(...)) : null;
+        $origin = $peer !== null && $this->trusts($peer) ? ForwardedHops::of($request, $this->fields)->origin($this->trusts(...)) : null;
 
         if ($origin === null) {
             return $handler->handle($request->withAttribute(self::CLIENT_ADDRESS, $peer));

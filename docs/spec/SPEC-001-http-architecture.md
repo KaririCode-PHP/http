@@ -57,6 +57,7 @@ interfaces `psr/http-message` ^2.0, `psr/http-factory` ^1.1,
 | `Integration\CallableHandler` | final readonly, PSR-15 handler | route handler results to responses |
 | `Core\Emitter\SapiEmitter` | final | status line, headers and body through the SAPI (§11) |
 | `Enum\StatusCode` | backed enum | registered statuses, phrases, classes |
+| `Enum\ForwardingFields` | enum | the family of fields the proxies write (§15, ADR-012) |
 | `Exception\HttpCode` | enum, `ErrorCode` | codes 1700–1799, prefix HTTP (ADR-003) |
 | `Exception\InvalidMessageException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode` | the base of 1700–1712 (ADR-009) |
 | `Exception\InvalidUriException` | abstract, `\InvalidArgumentException`, `CarriesErrorCode` | the base of 1720–1723 |
@@ -155,8 +156,8 @@ verify    SUCCESS: certificate; NONE or nothing: no certificate (403 when
           required); anything else: 403 verification failed.
 policy    empty subject: 403 when required, else pass without it;
           validity period against the clock; DN allow-list (exact);
-          pinned fingerprints (hex digits, hash_equals; a missing
-          fingerprint fails).
+          pinned fingerprints (SHA-256, computed from the certificate;
+          hex digits, hash_equals; a missing certificate fails).
 result    attribute "client_certificate"; refusals 403 JSON.
 ```
 
@@ -281,6 +282,7 @@ against its state, and the settings, `Runtime` for a resource that failed.
 | HTTP_1766 | `UnresolvableMiddlewareException` | `InvalidConfigurationException` | Configuration | `notPsr15()` |
 | HTTP_1767 | `InvalidTimeoutException` | `InvalidConfigurationException` | Configuration | `notPositive()` |
 | HTTP_1768 | `InvalidResponseLimitException` | `InvalidConfigurationException` | Configuration | `belowOneByte()` |
+| HTTP_1769 | `InvalidFingerprintException` | `InvalidConfigurationException` | Configuration | `notSha256()` |
 | HTTP_1780 | `UnsendableRequestException` | `ClientException` | Configuration | `withoutHost()`, `unsupportedScheme()`, `unsupportedProtocolVersion()`, `malformed()` |
 | HTTP_1781 | `NetworkFailureException` | `ClientException` | Runtime | `unreachable()`, `noAnswer()`, `timedOut()`, `cutShort()` |
 | HTTP_1782 | `UnparsableResponseException` | `ClientException` | Protocol | `withoutStatusLine()`, `malformedHeader()`, `rejected()`, `interimsOverLimit()`, `ambiguousLength()`, `unknownTransferCoding()`, `malformedChunk()` |
@@ -291,11 +293,10 @@ against its state, and the settings, `Runtime` for a resource that failed.
 `TrustedProxyMiddleware` takes the addresses and CIDR ranges of the proxies
 in front of the application (1763 for an entry that is neither) and reads
 the forwarded fields only when REMOTE_ADDR is one of them (ADR-012).
-`ForwardedHops` reads Forwarded (RFC 7239) or, with `legacyHeaders`,
-X-Forwarded-For and, in the same place from the right or when it is the only
-one, the value of X-Forwarded-Proto, -Host and -Port; Forwarded wins when it
-has a member, and `forwarded: false` ignores it, for proxies that do not write
-it (ADR-012, amendments). The last 8 KiB and the last 32 members of a field are
+`ForwardedHops` reads the family the proxies write (`ForwardingFields`), and no
+other: Forwarded (RFC 7239), the default, or X-Forwarded-For and, in the same
+place from the right or when it is the only one, the value of
+X-Forwarded-Proto, -Host and -Port (ADR-012, amendments). The last 8 KiB and the last 32 members of a field are
 read. A member out of the grammar or with a parameter named twice, and what a
 limit left unread, is an unknown hop. So is a field `ServerRequest` left out for
 a character no field may hold: its text is not read, and a client that sends one

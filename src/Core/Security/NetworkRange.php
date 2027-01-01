@@ -8,8 +8,9 @@ namespace KaririCode\Http\Core\Security;
  * An IPv4 or IPv6 address or CIDR range, as a trusted-proxy entry: parse()
  * accepts "10.0.0.1", "10.0.0.0/8", "2001:db8::/32" and "::1", and
  * contains() tells whether an address belongs to the range. Comparison is
- * on the packed bytes (inet_pton), so "010.0.0.1" or a mapped IPv6 form
- * cannot pass for a listed address by spelling.
+ * on the packed bytes (inet_pton), so "010.0.0.1" cannot pass for a listed
+ * address by spelling. An IPv4 range holds the IPv4-mapped IPv6 form of its
+ * addresses, "::ffff:10.0.0.1", which a socket for both families reports.
  *
  * ARFA 1.3: P1 (immutable). Specification 4.8.1: final readonly Value Object.
  *
@@ -39,6 +40,9 @@ namespace KaririCode\Http\Core\Security;
  */
 final readonly class NetworkRange
 {
+    /** The 12 bytes in front of the IPv4 address in an IPv4-mapped IPv6 one: ::ffff:0:0/96 (RFC 4291 §2.5.5.2). */
+    private const string MAPPED = "\0\0\0\0\0\0\0\0\0\0\xFF\xFF";
+
     private function __construct(
         private string $network,
         private int $prefix,
@@ -67,6 +71,11 @@ final readonly class NetworkRange
     public function contains(string $address): bool
     {
         $packed = filter_var($address, FILTER_VALIDATE_IP) === false ? false : inet_pton($address);
+
+        // A socket that serves both families reports an IPv4 peer in this form
+        if ($packed !== false && strlen($this->network) === 4 && str_starts_with($packed, self::MAPPED)) {
+            $packed = substr($packed, strlen(self::MAPPED));
+        }
 
         if ($packed === false || strlen($packed) !== strlen($this->network)) {
             return false;

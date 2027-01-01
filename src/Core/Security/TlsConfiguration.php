@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Core\Security;
 
+use KaririCode\Http\Exception\InvalidFingerprintException;
 use KaririCode\Http\Exception\InvalidTrustedProxyException;
 use KaririCode\Http\Exception\InvalidVerifyDepthException;
 
@@ -38,10 +39,10 @@ use KaririCode\Http\Exception\InvalidVerifyDepthException;
  *
  * $tls = TlsConfiguration::mutual('server.pem', 'server.key', 'clients-ca.pem')
  *     ->withTrustedProxies(['10.0.0.0/8'])
- *     ->withTrustedFingerprints(['AB:CD:EF']);
+ *     ->withTrustedFingerprints([strtoupper(hash('sha256', 'the certificate'))]);
  *
  * assert($tls->isMutualTls() && $tls->isTrustedProxy('10.0.0.5'));
- * assert($tls->isFingerprintTrusted('abcdef'));
+ * assert($tls->isFingerprintTrusted(hash('sha256', 'the certificate')));
  * assert($tls->toStreamContextOptions()['verify_peer'] === true);
  * ```
  *
@@ -64,7 +65,7 @@ final readonly class TlsConfiguration
 
     /**
      * @param list<string> $allowedDns          subject DNs allowed; empty allows any verified one
-     * @param list<string> $trustedFingerprints pinned SHA-256 fingerprints, with or without colons
+     * @param list<string> $trustedFingerprints pinned SHA-256 fingerprints, with or without colons (1769 for anything else)
      * @param list<string> $trustedProxies      addresses or CIDR ranges whose X-SSL-Client-* headers count
      */
     public function __construct(
@@ -87,6 +88,12 @@ final readonly class TlsConfiguration
         foreach ($trustedProxies as $proxy) {
             if (NetworkRange::parse($proxy) === null) {
                 throw InvalidTrustedProxyException::malformed($proxy);
+            }
+        }
+
+        foreach ($trustedFingerprints as $fingerprint) {
+            if (preg_match('/\A(?:[0-9A-Fa-f]{2}[: ]?){32}\z/', $fingerprint) !== 1) {
+                throw InvalidFingerprintException::notSha256($fingerprint);
             }
         }
     }

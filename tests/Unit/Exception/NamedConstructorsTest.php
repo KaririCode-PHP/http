@@ -12,6 +12,7 @@ use KaririCode\Http\Exception\EmitterException;
 use KaririCode\Http\Exception\HttpCode;
 use KaririCode\Http\Exception\InvalidBufferSizeException;
 use KaririCode\Http\Exception\InvalidCorsOriginException;
+use KaririCode\Http\Exception\InvalidFingerprintException;
 use KaririCode\Http\Exception\InvalidHeaderNameException;
 use KaririCode\Http\Exception\InvalidHeaderValueException;
 use KaririCode\Http\Exception\InvalidHostException;
@@ -95,6 +96,7 @@ use ReflectionMethod;
 #[CoversClass(UploadAlreadyMovedException::class)]
 #[CoversClass(UploadErrorException::class)]
 #[CoversClass(UploadMoveFailedException::class)]
+#[CoversClass(InvalidFingerprintException::class)]
 #[CoversClass(InvalidResponseLimitException::class)]
 #[CoversClass(InvalidTimeoutException::class)]
 #[CoversClass(NetworkFailureException::class)]
@@ -479,6 +481,13 @@ final class NamedConstructorsTest extends TestCase
                 Category::Configuration,
                 '[HTTP_1763] A trusted proxy is an IP address or a CIDR range.',
                 ['proxy' => '10.0.0.0/33'],
+            ],
+            'InvalidFingerprintException::notSha256' => [
+                static fn(): ExceptionInterface => InvalidFingerprintException::notSha256(fingerprint: 'ab:cd'),
+                HttpCode::InvalidFingerprint,
+                Category::Configuration,
+                '[HTTP_1769] A pinned fingerprint is a SHA-256 digest: 64 hexadecimal digits, with or without colons.',
+                ['fingerprint' => 'ab:cd'],
             ],
             'InvalidBufferSizeException::belowOneByte' => [
                 static fn(): ExceptionInterface => InvalidBufferSizeException::belowOneByte(),
