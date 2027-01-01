@@ -52,17 +52,29 @@ final class SapiEmitterTest extends TestCase
     {
         $response = (new Response(200))
             ->withHeader('Content-Type', 'text/plain')
-            ->withHeader('Set-Cookie', ['a=1', 'b=2', 'c=3']);
+            ->withHeader('Vary', ['Accept', 'Origin', 'Cookie']);
 
         $this->emit(new SapiEmitter(), $response);
 
         self::assertSame([
             ['HTTP/1.1 200 OK', true, 200],
             ['Content-Type: text/plain', true, 0],
-            ['Set-Cookie: a=1', true, 0],
-            ['Set-Cookie: b=2', false, 0],
-            ['Set-Cookie: c=3', false, 0],
+            ['Vary: Accept', true, 0],
+            ['Vary: Origin', false, 0],
+            ['Vary: Cookie', false, 0],
         ], SapiRecorder::$headers);
+    }
+
+    #[Test]
+    public function aCookieNeverReplacesTheOnesPhpSetBefore(): void
+    {
+        foreach (['Set-Cookie', 'set-cookie', 'SET-COOKIE'] as $name) {
+            SapiRecorder::reset();
+
+            $this->emit(new SapiEmitter(), (new Response(200))->withHeader($name, ['a=1', 'b=2']));
+
+            self::assertSame([[$name . ': a=1', false, 0], [$name . ': b=2', false, 0]], array_slice(SapiRecorder::$headers, 1));
+        }
     }
 
     #[Test]
@@ -113,12 +125,12 @@ final class SapiEmitterTest extends TestCase
         $response->method('getStatusCode')->willReturn(200);
         $response->method('getReasonPhrase')->willReturn('OK');
         $response->method('getProtocolVersion')->willReturn('1.1');
-        $response->method('getHeaders')->willReturn(['Set-Cookie' => ['first' => 'a=1', 'second' => 'b=2']]);
+        $response->method('getHeaders')->willReturn(['Vary' => ['first' => 'Accept', 'second' => 'Origin']]);
         $response->method('getBody')->willReturn(Stream::fromString(''));
 
         $this->emit(new SapiEmitter(), $response);
 
-        self::assertSame([['Set-Cookie: a=1', true, 0], ['Set-Cookie: b=2', false, 0]], array_slice(SapiRecorder::$headers, 1));
+        self::assertSame([['Vary: Accept', true, 0], ['Vary: Origin', false, 0]], array_slice(SapiRecorder::$headers, 1));
     }
 
     #[Test]

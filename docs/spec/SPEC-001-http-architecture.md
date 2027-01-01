@@ -193,7 +193,8 @@ it carries that size (RFC 9110 §8.6, §9.3.2).
 
 `SapiEmitter::emit()` refuses to run after output started (1750), sends the
 status line with the response code, sends each header (the first value
-replaces, the others add), rewinds a seekable body and echoes it in chunks of
+replaces, the others add; every `Set-Cookie` adds, so the cookies of
+`session_start()` and `setcookie()` stay), rewinds a seekable body and echoes it in chunks of
 the buffer size (default 8192, at least 1, else 1764) while the client is
 connected; a body it cannot read is sent as its string form.
 

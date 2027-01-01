@@ -11,7 +11,8 @@ use Psr\Http\Message\ResponseInterface;
 /**
  * Sends a PSR-7 response through the PHP SAPI: the status line, every
  * header value (the first of each name replaces what PHP set before, so a
- * framework's default Content-Type does not linger; the rest are added),
+ * framework's default Content-Type does not linger; the rest are added, and
+ * so is every Set-Cookie, since PHP may have set the session's cookie),
  * then the body in chunks of $bufferSize bytes, stopping when the client
  * disconnects. Responses built by this package cannot carry a line break in
  * a header (ADR-005); PHP's header() refuses one as well.
@@ -69,8 +70,11 @@ final class SapiEmitter
         header(rtrim(sprintf('HTTP/%s %d %s', $response->getProtocolVersion(), $code, $response->getReasonPhrase())), true, $code);
 
         foreach ($response->getHeaders() as $name => $values) {
+            // Each Set-Cookie is a cookie of its own: replacing would drop those of session_start() and setcookie()
+            $replaces = strcasecmp((string) $name, 'Set-Cookie') !== 0;
+
             foreach (array_values($values) as $index => $value) {
-                header($name . ': ' . $value, $index === 0);
+                header($name . ': ' . $value, $replaces && $index === 0);
             }
         }
 
