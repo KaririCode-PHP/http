@@ -64,7 +64,7 @@ final class ServerRequest implements ServerRequestInterface
     use RequestLine;
 
     /** host [":" port], RFC 9110 §7.2: a registered name, an IPv4 address or a bracketed literal. */
-    private const string HOST_HEADER = '/\A(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9\-._~!$&\'()*+,;=%]+)(?::(\d{1,5}))?\z/';
+    private const string HOST_HEADER = '/\A(\[[0-9A-Fa-f:.]+\]|(?:[A-Za-z0-9\-._~!$&\'()*+,;=]|%[0-9A-Fa-f]{2})++)(?::(\d{1,5}))?\z/';
 
     /** @var array<array-key, mixed> */
     private array $cookieParams = [];

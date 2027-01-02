@@ -135,10 +135,21 @@ for the client, `withCipherList()` for the server options.
   provides `psr/http-client-implementation`.
 - Limits: the whole body is in memory; no HTTP/2, proxy setting or connection
   reuse; a body sent without Content-Type goes out as
-  application/x-www-form-urlencoded, PHP's default; an `OPTIONS *` request goes
-  out as `OPTIONS /`, because PHP takes the target from the URL; PHP reads the
-  header section of an answer whole, so only `memory_limit` bounds it.
+  application/x-www-form-urlencoded, PHP's default; PHP takes the target from the
+  URL, so only a path with its query can be sent, and any other form, such as the
+  `*` of `OPTIONS *`, is refused (1780); PHP reads the header section of an answer
+  whole, so only `memory_limit` bounds it.
 - Codes 1780–1789 are the client's block.
+
+## Amendment — 7.0.0 (2027-01-01): an answer that cannot be read is a failure of the dependency
+
+`UnparsableResponseException` (1782) was a `Protocol` failure, the family of the
+grammar that a request carries (ADR-009). `ProblemDetails` answers that family
+with 400, loggers skip it and a queue does not run the job again, so a broken
+answer of a supplier became a mistake of our own client. It is a `Runtime`
+failure now, like the other three that the network gives the client (1781, 1783).
+It stays a `ClientException` and the `ClientExceptionInterface` of PSR-18. The
+marker that it loses is a break, which 7.0.0 carries.
 
 ## Alternatives Considered
 

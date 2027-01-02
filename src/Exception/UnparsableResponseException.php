@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Http\Exception;
 
-use KaririCode\Contract\Exception\Protocol;
+use KaririCode\Contract\Exception\Runtime;
 
 /**
  * An answer the client could not read as an HTTP response: no status line
@@ -13,7 +13,7 @@ use KaririCode\Contract\Exception\Protocol;
  * end the header fields leave open to more than one reading.
  *
  * One final class per failure (KaririCode Specification 4.8.1 §8.4,
- * ADR-009): a kariricode/contract Protocol failure, code HTTP_1782
+ * ADR-009): a kariricode/contract Runtime failure, code HTTP_1782
  * (HttpCode::UnparsableResponse), and the ClientExceptionInterface PSR-18
  * asks for when a response cannot be parsed into a PSR-7 object. When a
  * PSR-7 rule refused the field, that failure is the previous one.
@@ -46,7 +46,7 @@ use KaririCode\Contract\Exception\Protocol;
  *
  * @api
  */
-final class UnparsableResponseException extends ClientException implements Protocol
+final class UnparsableResponseException extends ClientException implements Runtime
 {
     private function __construct(string $message, ?\Throwable $previous = null)
     {

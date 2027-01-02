@@ -254,6 +254,9 @@ It prints `{"id":42,"status":"paid"}`. To serve it, replace the lines from
 `use KaririCode\Http\Core\Emitter\SapiEmitter;` above. Then
 `php -S localhost:8000 orders.php` answers on `http://localhost:8000/orders/42`.
 
+The cookies of a response go out next to those that PHP has set itself, with
+`setcookie()` or `session_start()`.
+
 ### Messages
 
 ```php
@@ -392,6 +395,9 @@ try {
 }
 ```
 
+The target of `withRequestTarget()` goes out as it is when it is a path with its
+query; any other form, such as the `*` of `OPTIONS *`, is refused before a
+connection is opened (HTTP_1780).
 A 4xx or 5xx is a response, a redirect is returned and not followed, and the
 body is read into memory, to the end its header fields frame. A request it
 cannot send, one of another package with a header out of the grammar of HTTP
@@ -674,7 +680,7 @@ the 5.x names keeps working ([ADR-009](docs/adr/ADR-009-one-class-per-failure.md
 | HTTP_1769 | `InvalidFingerprintException` | `InvalidConfigurationException` | Configuration | `notSha256()` |
 | HTTP_1780 | `UnsendableRequestException` | `ClientException` | Configuration | `withoutHost()`, `unsupportedScheme()`, `unsupportedProtocolVersion()`, `malformed()` |
 | HTTP_1781 | `NetworkFailureException` | `ClientException` | Runtime | `unreachable()`, `noAnswer()`, `timedOut()`, `cutShort()` |
-| HTTP_1782 | `UnparsableResponseException` | `ClientException` | Protocol | `withoutStatusLine()`, `malformedHeader()`, `rejected()`, `interimsOverLimit()`, `ambiguousLength()`, `unknownTransferCoding()`, `malformedChunk()` |
+| HTTP_1782 | `UnparsableResponseException` | `ClientException` | Runtime | `withoutStatusLine()`, `malformedHeader()`, `rejected()`, `interimsOverLimit()`, `ambiguousLength()`, `unknownTransferCoding()`, `malformedChunk()` |
 | HTTP_1783 | `ResponseTooLargeException` | `ClientException` | Runtime | `overLimit()` |
 
 ## Upgrading from 6.3
@@ -693,6 +699,11 @@ the 5.x names keeps working ([ADR-009](docs/adr/ADR-009-one-class-per-failure.md
   send `X-SSL-Client-Cert`.
 - An IPv4 range holds the IPv4-mapped IPv6 form of its addresses: a range such
   as `::ffff:10.0.0.0/104` next to `10.0.0.0/8` is no longer needed.
+- A response that `HttpClient` cannot read (1782) is a `Runtime` failure, which
+  `ProblemDetails` answers with 500, and no longer a `Protocol` one, which was a
+  400 to your own client.
+- `HttpClient` refuses a request target that is not a path with its query, such
+  as the `*` of `OPTIONS *` (1780); it sent `/` in its place.
 
 ## Upgrading from 6.2
 

@@ -8,6 +8,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `ServerRequest::fromGlobals()` takes the `SERVER_NAME` when the `Host` field has a
+  broken percent-escape, such as `a%zz.com`, as it does for any other malformed one.
+  It threw before the first middleware ran, which the client saw as a 500.
+- `HttpClient` sends a `+` in the user or the password of a URI as it is; PHP sent a
+  space.
+- `HttpClient` sends the target of `withRequestTarget()` when that is a path with its
+  query. It ignored it. Any other form, such as the `*` of `OPTIONS *`, which went out
+  as `/`, is refused before a connection is opened (1780).
 - `SapiEmitter` adds every `Set-Cookie` of the response. The first one replaced
   the cookies that PHP had set before, so a response with a cookie of its own
   lost the `PHPSESSID` of `session_start()`, and the user the session, or a cookie
@@ -15,6 +23,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `UnparsableResponseException` (1782) is a `Runtime` failure and no
+  longer a `Protocol` one. The server that `HttpClient` called broke the protocol, not
+  the client of your application, but `ProblemDetails` answered that one with 400, no
+  error was logged and a queue did not run the job again. Code that catches `Protocol`
+  for it catches `ClientException` or the class itself.
 - **Breaking:** `TrustedProxyMiddleware` takes `ForwardingFields::Forwarded`, the
   default, or `ForwardingFields::XForwarded` in place of the flags `legacyHeaders` and
   `forwarded`, and reads only the family of fields it names.

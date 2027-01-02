@@ -98,6 +98,8 @@ final class ServerRequestFromServerTest extends TestCase
         yield 'space' => ['evil.test shop'];
         yield 'port out of range' => ['shop.example.com:99999'];
         yield 'port not a number' => ['shop.example.com:http'];
+        yield 'bad escape' => ['a%zz.com'];
+        yield 'truncated escape' => ['a%a:80'];
         yield 'empty port' => ['shop.example.com:'];
         yield 'empty' => [''];
     }

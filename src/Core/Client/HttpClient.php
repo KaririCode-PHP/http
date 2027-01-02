@@ -116,7 +116,7 @@ final readonly class HttpClient implements ClientInterface
     public function sendRequest(RequestInterface $request): ResponseInterface
     {
         $context = stream_context_create(['http' => $this->options($request), 'ssl' => $this->tls()]);
-        $url = (string) $request->getUri();
+        $url = self::transportUrl($request);
 
         http_clear_last_response_headers();
         [$handle, $warnings] = self::observed(static fn(): mixed => fopen(filename: $url, mode: 'rb', use_include_path: false, context: $context));
@@ -141,6 +141,24 @@ final readonly class HttpClient implements ClientInterface
 
         // PHP warns of a connection that broke during a read, and gives what had arrived.
         return $warnings === [] ? $response : throw NetworkFailureException::cutShort(request: $request);
+    }
+
+    /** The URL that PHP opens: it takes the target of the request from that, and reads a "+" in the credentials as a space. */
+    private static function transportUrl(RequestInterface $request): string
+    {
+        $uri = $request->getUri();
+        $target = $request->getRequestTarget();
+        if (!str_starts_with($target, '/') || str_contains($target, '#') || !HttpGrammar::isRequestTarget($target)) {
+            throw UnsendableRequestException::malformed(request: $request);
+        }
+
+        $credentials = $uri->getUserInfo();
+        $port = $uri->getPort();
+        $url = $uri->getScheme() . '://'
+            . ($credentials === '' ? '' : str_replace('+', '%2B', $credentials) . '@')
+            . $uri->getHost() . ($port === null ? '' : ':' . $port) . $target;
+
+        return HttpGrammar::isRequestTarget($url) ? $url : throw UnsendableRequestException::malformed(request: $request);
     }
 
     /**
