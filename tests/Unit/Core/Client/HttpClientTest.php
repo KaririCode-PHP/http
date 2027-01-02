@@ -60,6 +60,30 @@ final class HttpClientTest extends TestCase
     }
 
     #[Test]
+    public function theRequestTargetOverridesTheUriPathAndQuery(): void
+    {
+        $request = new Request('GET', self::$server->url('/status/404?old=1'))->withRequestTarget('/echo');
+        $echo = self::decoded((string) new HttpClient()->sendRequest($request)->getBody());
+        self::assertSame('/echo', $echo['target']);
+    }
+
+    #[Test]
+    public function aTargetThatTheTransportCannotSendIsRefused(): void
+    {
+        $request = new Request('OPTIONS', self::$server->url('/echo'))->withRequestTarget('*');
+        $this->expectException(UnsendableRequestException::class);
+        new HttpClient()->sendRequest($request);
+    }
+
+    #[Test]
+    public function literalPlusesInUserInfoSurviveTheStreamWrapper(): void
+    {
+        $url = str_replace('://', '://user+tag:pass+word@', self::$server->url('/echo'));
+        $echo = self::decoded((string) new HttpClient()->sendRequest(new Request('GET', $url))->getBody());
+        self::assertContains('Authorization: Basic ' . base64_encode('user+tag:pass+word'), $echo['headers']);
+    }
+
+    #[Test]
     public function sendsTheMethodHeadersAndBody(): void
     {
         $body = new Stream();
@@ -460,9 +484,11 @@ final class HttpClientTest extends TestCase
         $uri = self::createStub(UriInterface::class);
         $uri->method('getScheme')->willReturn('http');
         $uri->method('getHost')->willReturn('127.0.0.1');
+        $uri->method('getPort')->willReturn(parse_url($url, PHP_URL_PORT));
         $uri->method('__toString')->willReturn($url);
         $request = self::createStub(RequestInterface::class);
         $request->method('getUri')->willReturn($uri);
+        $request->method('getRequestTarget')->willReturn(parse_url($url, PHP_URL_PATH));
         $request->method('getProtocolVersion')->willReturn('1.1');
         $request->method('getHeaders')->willReturn($headers);
         $request->method('withoutHeader')->willReturnSelf();

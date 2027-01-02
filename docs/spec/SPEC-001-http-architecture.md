@@ -286,7 +286,7 @@ against its state, and the settings, `Runtime` for a resource that failed.
 | HTTP_1769 | `InvalidFingerprintException` | `InvalidConfigurationException` | Configuration | `notSha256()` |
 | HTTP_1780 | `UnsendableRequestException` | `ClientException` | Configuration | `withoutHost()`, `unsupportedScheme()`, `unsupportedProtocolVersion()`, `malformed()` |
 | HTTP_1781 | `NetworkFailureException` | `ClientException` | Runtime | `unreachable()`, `noAnswer()`, `timedOut()`, `cutShort()` |
-| HTTP_1782 | `UnparsableResponseException` | `ClientException` | Protocol | `withoutStatusLine()`, `malformedHeader()`, `rejected()`, `interimsOverLimit()`, `ambiguousLength()`, `unknownTransferCoding()`, `malformedChunk()` |
+| HTTP_1782 | `UnparsableResponseException` | `ClientException` | Runtime | `withoutStatusLine()`, `malformedHeader()`, `rejected()`, `interimsOverLimit()`, `ambiguousLength()`, `unknownTransferCoding()`, `malformedChunk()` |
 | HTTP_1783 | `ResponseTooLargeException` | `ClientException` | Runtime | `overLimit()` |
 
 ## 15. Trusted proxies
